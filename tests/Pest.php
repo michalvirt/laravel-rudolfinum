@@ -20,6 +20,22 @@ pest()->extend(TestCase::class)
 
 /*
 |--------------------------------------------------------------------------
+| Browser tests
+|--------------------------------------------------------------------------
+|
+| Browser tests (Pest browser plugin, Playwright) live in "tests/Browser" and are tagged with
+| the "browser" group. The default test run does not include them, because phpunit.xml lists only
+| the "Unit" and "Feature" directories. Run them with "composer test:browser" (phpunit.browser.xml).
+|
+*/
+
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
+    ->group('browser')
+    ->in('Browser');
+
+/*
+|--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------
 |

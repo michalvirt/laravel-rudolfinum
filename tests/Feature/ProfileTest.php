@@ -19,6 +19,8 @@ function validProfilePayload(array $overrides = []): array
         'surname' => 'Nováková',
         'email' => 'jana.novakova@example.com',
         'phone' => '+420 123 456 789',
+        'color_scheme' => 'light',
+        'locale' => 'cs',
         ...$overrides,
     ];
 }

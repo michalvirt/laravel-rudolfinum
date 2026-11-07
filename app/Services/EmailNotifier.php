@@ -91,6 +91,28 @@ class EmailNotifier
     }
 
     /**
+     * Notify the receivers (by default the Planners and Administrators, the user who removed the day included) that
+     * a user removed the availability of a day and was taken off the events of that day.
+     *
+     * @param  string  $date  the day formatted as Y-m-d
+     * @param  list<string|null>  $eventNames  the names of the events the user was removed from, one line each
+     * @return Collection<int, EmailNotificationLog>
+     */
+    public function notifyPlanAvailabilityRemoved(User $user, string $date, array $eventNames): Collection
+    {
+        $language = EmailNotificationActionSetting::for(EmailNotificationAction::PlanAvailabilityRemoved)->language->value;
+        $empty = trans('email_notifications.plan_event_change.empty', [], $language);
+
+        return $this->notify(EmailNotificationAction::PlanAvailabilityRemoved, 'removed', [
+            'operator' => $user->fullName(),
+            'date' => $date,
+            'events' => collect($eventNames)
+                ->map(fn (?string $eventName): string => filled($eventName) ? $eventName : $empty)
+                ->implode("\n"),
+        ]);
+    }
+
+    /**
      * Send a logged notification and record the outcome. Returns whether the email was sent.
      */
     public function send(EmailNotificationLog $log): bool

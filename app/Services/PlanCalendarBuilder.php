@@ -19,14 +19,19 @@ class PlanCalendarBuilder
      *
      * The operators and engineers of a month are left out unless the planner showed them or `$revealStaff` is set.
      * An event awaits the acknowledgement of the `$viewer` when its original text was changed by an accepted
-     * change, the viewer is assigned to it and has not confirmed the change yet.
+     * change, the viewer is assigned to it and has not confirmed the change yet. Every day lists the names of the
+     * events the viewer is assigned to (`myEventNames`) whether the staff of the month is shown or not, so the viewer
+     * knows what clearing the day removes. It never tells anything about other users and does not depend on
+     * `$onlyAssignedTo`.
      *
      * @param  string|null  $requestedMonth  a month formatted as Y-m
      * @param  bool  $revealStaff  whether to keep the operators and engineers of a month that is not shown in the view
      * @param  User|null  $viewer  the user who looks at the calendar
-     * @return array{month: string, monthLabel: string, previousMonth: string, nextMonth: string, currentMonth: string, staffVisible: bool, days: list<array<string, mixed>>}
+     * @param  User|null  $onlyAssignedTo  the user whose events to list; every event is listed (and `eventsFilterFallback`
+     *                                     is true) when the month has no event of the user or its staff is not shown
+     * @return array{month: string, monthLabel: string, previousMonth: string, nextMonth: string, currentMonth: string, today: string, staffVisible: bool, days: list<array<string, mixed>>, eventsFilterFallback?: bool}
      */
-    public function month(?string $requestedMonth, bool $revealStaff = false, ?User $viewer = null): array
+    public function month(?string $requestedMonth, bool $revealStaff = false, ?User $viewer = null, ?User $onlyAssignedTo = null): array
     {
         $today = CarbonImmutable::today();
         $month = filled($requestedMonth)
@@ -36,12 +41,23 @@ class PlanCalendarBuilder
         $staffVisible = PlanMonthSetting::where('month', $month->format('Y-m'))->value('staff_visible') ?? false;
         $showStaff = $staffVisible || $revealStaff;
 
-        $events = PlanEvent::whereDate('date', '>=', $month->toDateString())
+        $eventsOfMonth = PlanEvent::whereDate('date', '>=', $month->toDateString())
             ->whereDate('date', '<=', $month->endOfMonth()->toDateString())
             ->with(['googleSheetImport', 'objects.category'])
             ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
+
+        $events = $onlyAssignedTo !== null && $showStaff
+            ? (clone $eventsOfMonth)->assignedTo($onlyAssignedTo)->get()
+            : null;
+
+        $eventsFilterFallback = $onlyAssignedTo !== null && ($events === null || $events->isEmpty());
+
+        if ($events === null || $events->isEmpty()) {
+            $events = $eventsOfMonth->get();
+        }
+
+        $myEventNames = $this->eventNamesOf($viewer, $month);
 
         $acknowledgedEventIds = $viewer === null
             ? []
@@ -66,6 +82,7 @@ class PlanCalendarBuilder
                 'isWeekend' => $day->isWeekend(),
                 'isToday' => $day->isSameDay($today),
                 'availableUserIds' => $availableUserIds->get($day->toDateString(), []),
+                'myEventNames' => $myEventNames->get($day->toDateString(), []),
                 'events' => $events->get($day->toDateString(), collect())
                     ->map(fn (PlanEvent $event): array => $this->event(
                         $event,
@@ -80,14 +97,88 @@ class PlanCalendarBuilder
         }
 
         return [
+            ...($onlyAssignedTo === null ? [] : ['eventsFilterFallback' => $eventsFilterFallback]),
             'month' => $month->format('Y-m'),
             'monthLabel' => $month->translatedFormat('F Y'),
             'previousMonth' => $month->subMonthNoOverflow()->format('Y-m'),
             'nextMonth' => $month->addMonthNoOverflow()->format('Y-m'),
             'currentMonth' => $today->format('Y-m'),
+            'today' => $today->toDateString(),
             'staffVisible' => (bool) $staffVisible,
             'days' => $days,
         ];
+    }
+
+    /**
+     * The days between two days (inclusive) the user is assigned to an event as operator or engineer, each with the
+     * categories of the objects of those events (each category once, in the order it first appears). A day the user
+     * has no event on is missing, a day with events without objects has no categories. Events of other users are
+     * never loaded.
+     *
+     * @return array<string, list<array{id: string, label: string, background_color: string, font_color: string}>> the categories per day (Y-m-d)
+     */
+    public function categoriesOfEventsAssignedTo(User $user, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $categories = [];
+
+        $events = PlanEvent::whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
+            ->assignedTo($user)
+            ->with('objects.category')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (PlanEvent $event): string => $event->date->toDateString());
+
+        foreach ($events as $date => $eventsOnDate) {
+            if (! is_string($date)) {
+                continue;
+            }
+
+            $categories[$date] = array_values($eventsOnDate
+                ->flatMap(fn (PlanEvent $event): Collection => $event->objects->pluck('category'))
+                ->unique('id')
+                ->map(fn (PlanEventCategory $category): array => $this->category($category))
+                ->all());
+        }
+
+        return $categories;
+    }
+
+    /**
+     * The days between two days (inclusive) the user marked as ready to work (Y-m-d), no other user's days.
+     *
+     * @return list<string>
+     */
+    public function availableDatesOf(User $user, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return array_values($user->planAvailabilities()
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
+            ->get()
+            ->map(fn (PlanAvailability $availability): string => $availability->date->toDateString())
+            ->all());
+    }
+
+    /**
+     * The names of the events of a month the user is assigned to as operator or engineer, per day (Y-m-d).
+     *
+     * @return Collection<int|string, list<string|null>>
+     */
+    private function eventNamesOf(?User $user, CarbonImmutable $month): Collection
+    {
+        if ($user === null) {
+            return collect();
+        }
+
+        return PlanEvent::whereDate('date', '>=', $month->toDateString())
+            ->whereDate('date', '<=', $month->endOfMonth()->toDateString())
+            ->assignedTo($user)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (PlanEvent $event): string => $event->date->toDateString())
+            ->map(fn (Collection $events): array => array_values($events->map(fn (PlanEvent $event): ?string => $event->name)->all()));
     }
 
     /**
@@ -134,15 +225,23 @@ class PlanCalendarBuilder
             'assignments' => collect(PlanEvent::ASSIGNMENT_COLUMNS)
                 ->mapWithKeys(fn (string $column): array => [$column => $showStaff ? $event->{$column} : null])
                 ->all(),
-            'objects' => $event->objects
-                ->map(fn (PlanEventObject $object): array => [
-                    'id' => $object->id,
-                    'text' => $object->text,
-                    'plan_event_category_id' => $object->plan_event_category_id,
-                    'category' => $this->category($object->category),
-                ])
-                ->all(),
+            'objects' => $this->objects($event),
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function objects(PlanEvent $event): array
+    {
+        return array_values($event->objects
+            ->map(fn (PlanEventObject $object): array => [
+                'id' => $object->id,
+                'text' => $object->text,
+                'plan_event_category_id' => $object->plan_event_category_id,
+                'category' => $this->category($object->category),
+            ])
+            ->all());
     }
 
     /**

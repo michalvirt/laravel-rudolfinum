@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\PlanEventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -104,6 +106,21 @@ class PlanEvent extends Model
     public function changeAcknowledgedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'plan_event_change_acknowledgements')->withTimestamps();
+    }
+
+    /**
+     * Limit the events to the ones where the user holds any operator or engineer position.
+     *
+     * @param  Builder<PlanEvent>  $query
+     */
+    #[Scope]
+    protected function assignedTo(Builder $query, User $user): void
+    {
+        $query->where(function (Builder $query) use ($user): void {
+            foreach (self::ASSIGNMENT_COLUMNS as $column) {
+                $query->orWhere($column, $user->id);
+            }
+        });
     }
 
     /**

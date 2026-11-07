@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Locale;
 use App\Enums\Permission;
 use App\Models\PermissionGroup;
 use App\Models\User;
@@ -35,6 +36,7 @@ class StoreAccountRequest extends FormRequest
             'permission_group_id' => ['nullable', Rule::exists(PermissionGroup::class, 'id')],
             'permissions' => ['array'],
             'permissions.*' => ['distinct', Rule::enum(Permission::class)->only(Permission::notifications())],
+            'locale' => ['sometimes', Rule::enum(Locale::class)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ];
     }

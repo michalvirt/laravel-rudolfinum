@@ -29,7 +29,7 @@ class ProfilePasswordController extends Controller
                 ->delete();
         }
 
-        Inertia::flash('success', 'Your password was changed.');
+        Inertia::flash('success', __('flash.password.changed'));
 
         return back();
     }

@@ -2,13 +2,13 @@
 
 Planners staff every event with up to **3 operators** and **3 engineers**. To help them decide, staff first mark the days they have time to work, and the plan calendar shows those users per day (the first to select a day is listed first).
 
-|           |                                                                                                                                                                                                             |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Actors    | Staff (mark availability), planners (assign), administrators (everything)                                                                                                                                   |
-| Pages     | `/plan-calendar-view`, `/plan-calendar-edit`                                                                                                                                                                |
-| Endpoints | `PUT /plan-calendar-view/availability`, `PUT /plan-events/{planEvent}/assignments`, `PUT /plan-calendar-edit/staff-visibility`                                                                              |
-| Code      | `PlanCalendarAvailabilityController`, `UpdatePlanAvailabilityRequest`, `PlanEventAssignmentController`, `UpdatePlanEventAssignmentsRequest`, `PlanCalendarStaffVisibilityController`, `PlanCalendarBuilder` |
-| Tables    | `plan_availabilities`, `plan_events`, `plan_month_settings`, `users`                                                                                                                                        |
+|           |                                                                                                                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actors    | Staff (mark availability), planners (assign), administrators (everything)                                                                                                                                                              |
+| Pages     | `/plan-calendar-view`, `/plan-calendar-edit`                                                                                                                                                                                           |
+| Endpoints | `PUT /plan-calendar-view/availability`, `PUT /plan-events/{planEvent}/assignments`, `PUT /plan-calendar-edit/staff-visibility`                                                                                                         |
+| Code      | `PlanCalendarAvailabilityController`, `UpdatePlanAvailabilityRequest`, `PlanAvailabilityService`, `PlanEventAssignmentController`, `UpdatePlanEventAssignmentsRequest`, `PlanCalendarStaffVisibilityController`, `PlanCalendarBuilder` |
+| Tables    | `plan_availabilities`, `plan_events`, `plan_month_settings`, `users`                                                                                                                                                                   |
 
 ## 1. End-to-end overview
 
@@ -19,7 +19,7 @@ flowchart TD
         U[Users exist with accounts]
     end
     subgraph Staff
-        S1[Staff open plan calendar view] --> S2[Select days they have time]
+        S1[Staff open plan calendar view] --> S2[Select days they have time,<br/>today or later]
         S2 --> S3[(plan_availabilities<br/>created_at keeps the order)]
     end
     subgraph Planner
@@ -46,31 +46,39 @@ sequenceDiagram
     participant UI as plan-calendar-view page
     participant C as PlanCalendarAvailabilityController
     participant R as UpdatePlanAvailabilityRequest
+    participant S as PlanAvailabilityService
     participant DB as Database
 
-    U->>UI: Click a day of next month
+    U->>UI: Click a day from today on
     UI->>R: PUT /plan-calendar-view/availability { date, available: true }
-    R->>R: date is Y-m-d and on or after the first day of next month
-    alt date in the current or a past month
+    R->>R: date is Y-m-d and today or later
+    alt date before today
         R-->>UI: errors.date
     else valid
         R->>C: validated
         alt available = true
-            C->>DB: exists for (user, date)?
-            Note over C,DB: Already selected: nothing changes,<br/>the original created_at (queue position) is kept
-            C->>DB: otherwise INSERT plan_availability
+            C->>S: select(user, date)
+            S->>DB: exists for (user, date)?
+            Note over S,DB: Already selected: nothing changes,<br/>the original created_at (queue position) is kept
+            S->>DB: otherwise INSERT plan_availability
         else available = false
-            C->>DB: DELETE the logged-in user's row for the date
+            Note over UI: The page asks for a confirmation first (see below)
+            C->>S: deselect(user, date)
+            S->>DB: one transaction: DELETE the logged-in user's row for the date,<br/>if a row was deleted set the user's operator_1-3 and engineer_1-3<br/>of every plan event of the date to NULL
+            S-->>S: after the commit and only if the user was removed from an event:<br/>EmailNotifier::notifyPlanAvailabilityRemoved()
         end
-        C-->>UI: redirect back
+        C-->>UI: redirect back (flash success when the user was removed from events)
     end
 ```
 
 Rules:
 
 - Requires `plan-calendar.view`. A user always changes **only their own** days.
-- Only days from the first day of the **next month** onwards can be changed. The current month is already being planned.
+- Only **today and later days** can be changed (current and future months, by the server's date, for selecting and clearing). Earlier days and past months are read-only: the checkbox is disabled per day (`day.date >= today`, `today` comes from the server) and the request is rejected.
 - One row per user and date (unique index). Deleting a user deletes their days.
+- **Clearing a day asks for a confirmation** (a full-screen dialog on phones, nothing is sent before "Confirm"; "Cancel" leaves the day selected). It names the date. When the user is assigned to events of that day (`days[].myEventNames`, computed for the signed-in user only, also while the staff of the month is hidden) it lists them and says that the user will be removed from them and that the planners and administrators will be notified. Without an event it only asks to confirm. Selecting a day needs no dialog.
+- **Clearing a day removes the user from its events.** In one transaction the availability is deleted and the user's operator and engineer positions on the events of that date are emptied (other dates and other users are untouched). Nothing happens when the user has no availability on the day, so a repeated request changes and sends nothing.
+- **Notification:** only when the user was removed from at least one event, the `plan_availability_removed` email (operator, date, event names) goes after the commit to every user with `planAvailabilityRemoved.notification` (Planners and Administrators by default, the user who cleared the day included), see [email-notifications.md](email-notifications.md). A day without an event only deletes the availability.
 - The selection time is the queue: `PlanCalendarBuilder` orders `availableUserIds` by `created_at`, so the earliest selector is listed first.
 
 ## 3. Step 2: the planner assigns users to an event
@@ -160,6 +168,13 @@ sequenceDiagram
 - The planner always sees assignments on the edit page.
 - The plan calendar view hides them until the month is switched on. A month without a setting is hidden.
 
+## 4a. The screens on phones and tablets, the export and the theme
+
+- **Layout.** Below `md` (and on phones in landscape) the navigation is a drawer. A plan day row has three parts: date, events with objects, staff. In portrait they stack, in landscape from 600px they sit side by side. The edit page keeps a compact bar with the month arrows, the month and "Today" under the app bar while the page scrolls. Dialogs are full-screen below `sm`.
+- **Who sees what.** The "Ready to work" checkbox and the "My events / All events" switch need `plan-calendar.view`. The edit page needs `plan-calendar.edit`, has no filter and always lists all events.
+- **Export.** The Export menu of the view page downloads the month as XLSX or PDF (`GET /plan-calendar-view/export/xlsx` and `/pdf`, `plan-calendar.view`). It exports all events of the month, ignoring the filter, one row per event: Date, Category, Event, Objects, Operators, Technics. Operators and Technics stay empty while the staff of the month is hidden, so the export never shows more than the page.
+- **Theme.** Every user has a saved `color_scheme` (`light`, `dark`, `system`, edited in the profile dialog on `/`). The app bar (desktop) and the drawer (mobile) toggle light or dark for the current session only (`PUT /color-scheme`); saving the profile clears that toggle. Guests see the light theme.
+
 ## 5. Complete timeline for one event
 
 ```mermaid
@@ -185,14 +200,18 @@ sequenceDiagram
 
 ## 6. Edge cases
 
-| Case                                                     | Behaviour                                           |
-| -------------------------------------------------------- | --------------------------------------------------- |
-| Assign a user to both operator and engineer of one event | Rejected, one position per event.                   |
-| Assign a user already on another event the same day      | Rejected on that position.                          |
-| Fill `operator_3` while `operator_2` is empty            | Rejected: _Select the previous position first._     |
-| Omit a position key in the request                       | Validation error, send `null` to clear.             |
-| Assigned user deleted                                    | The position becomes empty, the event stays.        |
-| Accepted import change renames the event                 | Assignments are kept.                               |
-| Accepted import change empties the name                  | The event, its objects and assignments are deleted. |
-| User without `plan-calendar.edit`                        | 403 on the assignment and visibility endpoints.     |
-| Mark availability for the current month                  | Rejected, only following months are open.           |
+| Case                                                     | Behaviour                                            |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| Assign a user to both operator and engineer of one event | Rejected, one position per event.                    |
+| Assign a user already on another event the same day      | Rejected on that position.                           |
+| Fill `operator_3` while `operator_2` is empty            | Rejected: _Select the previous position first._      |
+| Omit a position key in the request                       | Validation error, send `null` to clear.              |
+| Assigned user deleted                                    | The position becomes empty, the event stays.         |
+| Accepted import change renames the event                 | Assignments are kept.                                |
+| Accepted import change empties the name                  | The event, its objects and assignments are deleted.  |
+| User without `plan-calendar.edit`                        | 403 on the assignment and visibility endpoints.      |
+| Mark or clear a day before today                         | Rejected (`422`), earlier days are read-only.        |
+| Clear a day the user is assigned to events of            | The user is removed from them, planners are mailed.  |
+| Clear a day without an event                             | Only the availability is deleted, no email.          |
+| Export a month while its staff is hidden                 | The Operators and Technics columns are empty.        |
+| Toggle the theme, then save the profile                  | The saved theme wins, the session toggle is cleared. |

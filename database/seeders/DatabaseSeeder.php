@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PermissionGroupName;
 use App\Models\PermissionGroup;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -19,9 +20,9 @@ class DatabaseSeeder extends Seeder
         $this->call(PermissionGroupSeeder::class);
         $this->call(PlanEventCategorySeeder::class);
 
-        $administrators = PermissionGroup::where('name', 'Administrators')->firstOrFail();
-        $planners = PermissionGroup::where('name', 'Planners')->firstOrFail();
-        $viewers = PermissionGroup::where('name', 'Viewers')->firstOrFail();
+        $administrators = PermissionGroup::where('name', PermissionGroupName::Administrators->value)->firstOrFail();
+        $planners = PermissionGroup::where('name', PermissionGroupName::Planners->value)->firstOrFail();
+        $viewers = PermissionGroup::where('name', PermissionGroupName::Viewers->value)->firstOrFail();
 
         $this->seedUser($administrators, [
             'name' => 'Michal',

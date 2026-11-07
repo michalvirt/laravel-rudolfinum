@@ -17,7 +17,7 @@ class UpdatePlanAvailabilityRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request: only days of the following months can be changed.
+     * Get the validation rules that apply to the request: only today and later days can be changed.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -27,7 +27,7 @@ class UpdatePlanAvailabilityRequest extends FormRequest
             'date' => [
                 'required',
                 'date_format:Y-m-d',
-                'after_or_equal:'.CarbonImmutable::today()->addMonthNoOverflow()->startOfMonth()->toDateString(),
+                'after_or_equal:'.CarbonImmutable::today()->toDateString(),
             ],
             'available' => ['required', 'boolean'],
         ];

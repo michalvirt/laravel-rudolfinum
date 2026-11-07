@@ -10,7 +10,7 @@ Administrators manage accounts on `/accounts`. There is no self-registration, no
 | Code      | `AccountController`, `AccountPasswordController`, `StoreAccountRequest`, `UpdateAccountRequest`, `ResetAccountPasswordRequest`, `PermissionGroupNotificationPermissionController`, `UpdatePermissionGroupNotificationPermissionsRequest` |
 | Tables    | `users`, `permission_groups`, `sessions`                                                                                                                                                                                                 |
 
-Besides the group, the dialog sets the notification permissions (`*.notification`, for example `importGoogleSheet.notification`, `planEventChange.notification`) of the account. The same permissions of a whole group are set in the "Notifications per permission group" table of the page (`PUT /permission-groups/{permissionGroup}/notification-permissions`, only the notification permissions of the group change). A user who has a notification permission both ways receives one email, see [email-notifications.md](email-notifications.md).
+Besides the group, the dialog sets the notification permissions (`*.notification`, for example `importGoogleSheet.notification`, `planEventChange.notification`, `planAvailabilityRemoved.notification`) of the account. The same permissions of a whole group are set in the "Notifications per permission group" table of the page (`PUT /permission-groups/{permissionGroup}/notification-permissions`, only the notification permissions of the group change). A user who has a notification permission both ways receives one email, see [email-notifications.md](email-notifications.md).
 
 ## 1. Create an account
 
@@ -66,8 +66,8 @@ A user created **without** a permission group can log in but has no permissions 
 ```mermaid
 flowchart TD
     N([New account]) --> G{permission_group_id}
-    G -- Administrators --> A[All nine permissions]
-    G -- Planners --> P[calendar.view<br/>plan-calendar.view<br/>plan-calendar.edit<br/>planEventChange.notification]
+    G -- Administrators --> A[All ten permissions]
+    G -- Planners --> P[calendar.view<br/>plan-calendar.view<br/>plan-calendar.edit<br/>planEventChange.notification<br/>planAvailabilityRemoved.notification]
     G -- Viewers --> V[calendar.view<br/>plan-calendar.view<br/>planEventChange.notification]
     G -- none --> X[Login works,<br/>no page beyond home]
     V --> AV[Can mark own available days]

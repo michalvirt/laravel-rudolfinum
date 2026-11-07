@@ -11,12 +11,18 @@ class PermissionGroupSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the default permission groups.
+     * Seed the default permission groups. A group that already exists (by name) is left as it is.
      */
     public function run(): void
     {
-        PermissionGroup::factory()->administrators()->create();
-        PermissionGroup::factory()->planners()->create();
-        PermissionGroup::factory()->viewers()->create();
+        foreach ([
+            PermissionGroup::factory()->administrators(),
+            PermissionGroup::factory()->planners(),
+            PermissionGroup::factory()->viewers(),
+        ] as $factory) {
+            $group = $factory->make();
+
+            PermissionGroup::query()->firstOrCreate(['name' => $group->name], ['permissions' => $group->permissions]);
+        }
     }
 }

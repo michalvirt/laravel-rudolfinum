@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Permission;
+use App\Enums\PermissionGroupName;
 use App\Models\PermissionGroup;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -30,29 +31,30 @@ class PermissionGroupFactory extends Factory
     public function administrators(): static
     {
         return $this->state(fn (array $attributes) => [
-            'name' => 'Administrators',
+            'name' => PermissionGroupName::Administrators->value,
             'permissions' => Permission::cases(),
         ]);
     }
 
     /**
-     * Indicate that the group may view and edit the plan calendar only.
+     * Indicate that the group may view the calendar, view and edit the plan calendar and is told when a user
+     * removes the availability of a day.
      */
     public function planners(): static
     {
         return $this->state(fn (array $attributes) => [
-            'name' => 'Planners',
-            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::EditPlanCalendar, Permission::ReceivePlanEventChangeNotification],
+            'name' => PermissionGroupName::Planners->value,
+            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::EditPlanCalendar, Permission::ReceivePlanEventChangeNotification, Permission::ReceivePlanAvailabilityRemovedNotification],
         ]);
     }
 
     /**
-     * Indicate that the group may view the calendar only.
+     * Indicate that the group may view the calendar and the plan calendar.
      */
     public function viewers(): static
     {
         return $this->state(fn (array $attributes) => [
-            'name' => 'Viewers',
+            'name' => PermissionGroupName::Viewers->value,
             'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::ReceivePlanEventChangeNotification],
         ]);
     }

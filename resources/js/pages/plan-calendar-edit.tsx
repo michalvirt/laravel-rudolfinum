@@ -7,7 +7,6 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -36,15 +35,16 @@ import {
     update as updateObject,
 } from '@/actions/App/Http/Controllers/PlanEventObjectController';
 import FlashSnackbar from '@/components/flash-snackbar';
-import PlanDayRow from '@/components/plan-day-row';
+import PageContainer from '@/components/page-container';
+import PlanDayRow, { PlanDayList } from '@/components/plan-day-row';
 import PlanMonthNavigation from '@/components/plan-month-navigation';
 import PlanObjectChip from '@/components/plan-object-chip';
 import {
     assignmentRows,
     PlanEventRow,
     PlanStaffGrid,
-    staffColumnWidth,
 } from '@/components/plan-staff-grid';
+import ResponsiveDialog from '@/components/responsive-dialog';
 import { planCalendarEdit } from '@/routes';
 import type {
     PlanAssignmentField,
@@ -79,7 +79,7 @@ function ObjectDialog({
         object === null ? storeObject.form() : updateObject.form(object.id);
 
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form {...formProps} onSuccess={onClose}>
                 {({ errors, processing }) => (
                     <>
@@ -148,7 +148,7 @@ function ObjectDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -348,6 +348,7 @@ function StaffAssignments({
     return (
         <Stack spacing={0.5}>
             <PlanStaffGrid
+                columnMinWidth={130}
                 renderField={(field, label) => (
                     <TextField
                         select
@@ -451,7 +452,7 @@ function EventEditor({
 }) {
     return (
         <PlanEventRow
-            staffWidth={staffColumnWidth}
+            staffMaxWidth={600}
             staff={
                 <StaffAssignments
                     event={event}
@@ -578,8 +579,9 @@ export default function PlanCalendarEdit({
     return (
         <>
             <Head title="Plan calendar edit" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
+            <PageContainer>
                 <PlanMonthNavigation
+                    sticky
                     calendar={calendar}
                     hrefFor={(month) =>
                         planCalendarEdit(
@@ -630,7 +632,7 @@ export default function PlanCalendarEdit({
                     </Alert>
                 )}
 
-                <Paper variant="outlined" component="ol" sx={{ m: 0, p: 0 }}>
+                <PlanDayList>
                     {calendar.days.map((day) => (
                         <PlanDayRow key={day.date} day={day}>
                             <Stack spacing={1.5}>
@@ -679,8 +681,8 @@ export default function PlanCalendarEdit({
                             </Stack>
                         </PlanDayRow>
                     ))}
-                </Paper>
-            </Box>
+                </PlanDayList>
+            </PageContainer>
 
             {dialog !== null && (
                 <ObjectDialog

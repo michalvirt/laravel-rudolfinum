@@ -35,14 +35,14 @@ A notification never fails the action that created it: an error while creating o
 
 ## 2. The log table
 
-| Column                                         | Meaning                                                                                                   |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `action`                                       | What created the notification (`import_google_sheet`, `plan_event_change`), see `EmailNotificationAction` |
-| `receiver_id`, `receiver_email`                | The user (set to `NULL` when the user is deleted) and the address used at that time                       |
-| `subject`, `body`                              | The rendered text, exactly what is sent. Resending sends the stored text                                  |
-| `language`                                     | Language the text was rendered in                                                                         |
-| `is_sent`                                      | `true` when the mail was accepted by the mail server                                                      |
-| `attempts`, `last_attempt_at`, `error_message` | How many sends were tried, when, and the error of the last failed one                                     |
+| Column                                         | Meaning                                                                                                                                |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`                                       | What created the notification (`import_google_sheet`, `plan_event_change`, `plan_availability_removed`), see `EmailNotificationAction` |
+| `receiver_id`, `receiver_email`                | The user (set to `NULL` when the user is deleted) and the address used at that time                                                    |
+| `subject`, `body`                              | The rendered text, exactly what is sent. Resending sends the stored text                                                               |
+| `language`                                     | Language the text was rendered in                                                                                                      |
+| `is_sent`                                      | `true` when the mail was accepted by the mail server                                                                                   |
+| `attempts`, `last_attempt_at`, `error_message` | How many sends were tried, when, and the error of the last failed one                                                                  |
 
 State shown on the page: **sent** (`is_sent`), **failed** (not sent, `last_attempt_at` set) and **pending** (never attempted, waiting for the batch).
 
@@ -67,11 +67,12 @@ Every notification has its own row in `email_notification_action_settings`, edit
 
 Each action has a template per outcome in `lang/{language}/email_notifications.php` with `:placeholders`. Add a new language by adding the folder and the value to `EmailNotificationLanguage`.
 
-| Template                      | Placeholders                                                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `import_google_sheet.success` | `:sheet`, `:status`, `:created`, `:changed`, `:unchanged`, `:skipped`                                      |
-| `import_google_sheet.failed`  | `:sheet`, `:status`, `:message`                                                                            |
-| `plan_event_change.changed`   | `:date`, `:name`, `:changes` (one `field: old -> new` line per changed field, field names from `fields.*`) |
+| Template                            | Placeholders                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `import_google_sheet.success`       | `:sheet`, `:status`, `:created`, `:changed`, `:unchanged`, `:skipped`                                                         |
+| `import_google_sheet.failed`        | `:sheet`, `:status`, `:message`                                                                                               |
+| `plan_event_change.changed`         | `:date`, `:name`, `:changes` (one `field: old -> new` line per changed field, field names from `fields.*`)                    |
+| `plan_availability_removed.removed` | `:operator` (name and surname), `:date` (`Y-m-d`), `:events` (one event name per line, `(empty)` for an event without a name) |
 
 ## 5. Add a new action
 
@@ -93,7 +94,17 @@ Add a case to `EmailNotificationAction` with `defaultLabel()` and `defaultReceiv
 - **Content:** the date, the name of the event and every changed field with its old and new value.
 - **Permission:** the seeded permission groups include `planEventChange.notification`.
 
-## 8. Manage notifications
+## 8. Third action: plan availability removed
+
+`PlanAvailabilityService::deselect()` creates the notifications when a user clears a "Ready to work" day in the plan calendar view (`PUT /plan-calendar-view/availability` with `available = false`, see [assign-event-to-user.md](assign-event-to-user.md)).
+
+- **Condition:** the user really had the day selected and was removed from at least one event of the day (their operator and engineer positions were emptied). A day without an event, a repeated request and selecting a day send nothing.
+- **When:** after the database transaction that deleted the availability and emptied the positions was committed. A notification error is reported to the log and never fails the request.
+- **Receivers:** `EmailNotifier::receivers()` as for every action: users who have `planAvailabilityRemoved.notification` themselves or in their group (Planners and Administrators by default, added to existing groups by a data migration). The user who cleared the day is notified too when they have the permission.
+- **Content:** the operator's name and surname, the date and the names of the events the user was removed from (one per line).
+- **Permission:** the seeded Planners and Administrators groups include `planAvailabilityRemoved.notification`.
+
+## 9. Manage notifications
 
 ```mermaid
 sequenceDiagram
@@ -114,12 +125,15 @@ sequenceDiagram
     A->>P: Send all pending / resend all failed / delete a row
 ```
 
-## 9. Permissions
+On phones the log and the page's other lists are shown as cards (details, the state and a "More actions" menu with send, resend and delete); from `sm` up they are tables. Dates are shown in the time zone of the browser. The settings dialog is full-screen below `sm`, with the fields stacked.
 
-| Permission                       | Effect                                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `email-notifications.manage`     | Open the page, change the notification settings, send, resend and delete rows                     |
-| `importGoogleSheet.notification` | Default receiver permission of the Google Sheets import emails (does not give access to the page) |
-| `planEventChange.notification`   | Default receiver permission of the plan event change emails (does not give access to the page)    |
+## 10. Permissions
 
-Notification permissions are set on `/accounts`: per user in the account dialog and per group in the "Notifications per permission group" table, see [create-user.md](create-user.md). The seeded Administrators group includes `email-notifications.manage` and `importGoogleSheet.notification`.
+| Permission                             | Effect                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `email-notifications.manage`           | Open the page, change the notification settings, send, resend and delete rows                          |
+| `importGoogleSheet.notification`       | Default receiver permission of the Google Sheets import emails (does not give access to the page)      |
+| `planEventChange.notification`         | Default receiver permission of the plan event change emails (does not give access to the page)         |
+| `planAvailabilityRemoved.notification` | Default receiver permission of the plan availability removed emails (does not give access to the page) |
+
+Notification permissions are set on `/accounts`: per user in the account dialog and per group in the "Notifications per permission group" table, see [create-user.md](create-user.md). The seeded Administrators group includes `email-notifications.manage` and `importGoogleSheet.notification`, the Planners and Administrators groups include `planAvailabilityRemoved.notification`.

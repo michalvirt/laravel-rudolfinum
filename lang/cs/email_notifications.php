@@ -31,6 +31,14 @@ return [
         ],
     ],
 
+    'plan_availability_removed' => [
+        'removed' => [
+            'subject' => ':operator zrušil(a) dostupnost dne :date',
+            'body' => ":operator už dne :date není připraven(a) pracovat a byl(a) odebrán(a) z těchto akcí:\n\n"
+                .':events',
+        ],
+    ],
+
     'import_google_sheet' => [
         'success' => [
             'subject' => 'Import z Google Sheet (:sheet) byl dokončen',

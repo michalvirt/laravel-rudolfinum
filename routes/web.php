@@ -5,14 +5,18 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ColorSchemeController;
 use App\Http\Controllers\EmailNotificationActionSettingController;
 use App\Http\Controllers\EmailNotificationController;
 use App\Http\Controllers\EmailNotificationSendController;
 use App\Http\Controllers\PermissionGroupNotificationPermissionController;
 use App\Http\Controllers\PlanCalendarAvailabilityController;
 use App\Http\Controllers\PlanCalendarEditController;
+use App\Http\Controllers\PlanCalendarEventsFilterController;
+use App\Http\Controllers\PlanCalendarPdfExportController;
 use App\Http\Controllers\PlanCalendarStaffVisibilityController;
 use App\Http\Controllers\PlanCalendarViewController;
+use App\Http\Controllers\PlanCalendarXlsxExportController;
 use App\Http\Controllers\PlanEventAssignmentController;
 use App\Http\Controllers\PlanEventCategoryController;
 use App\Http\Controllers\PlanEventChangeAcknowledgementController;
@@ -27,8 +31,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePasswordController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
@@ -39,6 +41,8 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::inertia('/', 'welcome')->name('home');
+    Route::put('/color-scheme', ColorSchemeController::class)->name('color-scheme.update');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfilePasswordController::class, 'update'])->name('profile.password.update');
 
@@ -48,9 +52,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/plan-calendar-view', PlanCalendarViewController::class)
         ->middleware('can:'.Permission::ViewPlanCalendar->value)
         ->name('plan-calendar-view');
+    Route::get('/plan-calendar-view/export/xlsx', PlanCalendarXlsxExportController::class)
+        ->middleware('can:'.Permission::ViewPlanCalendar->value)
+        ->name('plan-calendar-view.export.xlsx');
+    Route::get('/plan-calendar-view/export/pdf', PlanCalendarPdfExportController::class)
+        ->middleware('can:'.Permission::ViewPlanCalendar->value)
+        ->name('plan-calendar-view.export.pdf');
     Route::put('/plan-calendar-view/availability', PlanCalendarAvailabilityController::class)
         ->middleware('can:'.Permission::ViewPlanCalendar->value)
         ->name('plan-calendar-view.availability');
+    Route::put('/plan-calendar-view/events-filter', PlanCalendarEventsFilterController::class)
+        ->middleware('can:'.Permission::ViewPlanCalendar->value)
+        ->name('plan-calendar-view.events-filter');
     Route::post('/plan-events/{planEvent}/change-acknowledgement', PlanEventChangeAcknowledgementController::class)
         ->middleware('can:'.Permission::ViewPlanCalendar->value)
         ->name('plan-events.change-acknowledgement');

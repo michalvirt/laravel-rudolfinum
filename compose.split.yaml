@@ -1,0 +1,27 @@
+# Web application and scheduler in two containers of the same image. Needs Docker Compose 2.24 or newer.
+#
+#   docker compose --env-file .env.production -f compose.yaml -f compose.split.yaml up -d --build
+#
+# - app        nginx and php-fpm, runs the database migrations on every start (RUN_SCHEDULER=0)
+# - scheduler  "php artisan schedule:work" only, no port, waits until app has migrated the database (RUN_APP=0)
+
+services:
+    app:
+        environment:
+            RUN_SCHEDULER: '0'
+
+    scheduler:
+        extends:
+            file: compose.yaml
+            service: app
+        build: !reset null
+        ports: !reset []
+        depends_on:
+            database:
+                condition: service_healthy
+            app:
+                condition: service_healthy
+        environment:
+            RUN_APP: '0'
+            RUN_SCHEDULER: '1'
+            RUN_SEED: '0'

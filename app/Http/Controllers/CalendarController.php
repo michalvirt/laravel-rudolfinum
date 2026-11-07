@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ShowCalendarRequest;
+use App\Services\PlanCalendarBuilder;
 use Carbon\CarbonImmutable;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,8 +12,13 @@ class CalendarController extends Controller
 {
     /**
      * Show the calendar for the requested month (defaults to the current month).
+     *
+     * Every day lists the categories of the events the signed-in user is assigned to, each once, whether the user
+     * is assigned to any event that day (`hasAssignedEvent`, also true when there are no categories) and whether
+     * the user marked the day as ready to work (`isReadyToWork`). The events and availabilities of other users
+     * are never loaded or sent.
      */
-    public function __invoke(ShowCalendarRequest $request): Response
+    public function __invoke(ShowCalendarRequest $request, PlanCalendarBuilder $builder): Response
     {
         $today = CarbonImmutable::today();
         $month = $request->filled('month')
@@ -22,6 +28,9 @@ class CalendarController extends Controller
         $gridStart = $month->startOfWeek();
         $gridEnd = $month->endOfMonth()->endOfWeek();
 
+        $categories = $builder->categoriesOfEventsAssignedTo($request->user(), $gridStart, $gridEnd);
+        $availableDates = array_flip($builder->availableDatesOf($request->user(), $gridStart, $gridEnd));
+
         $days = [];
         for ($day = $gridStart; $day <= $gridEnd; $day = $day->addDay()) {
             $days[] = [
@@ -29,6 +38,9 @@ class CalendarController extends Controller
                 'day' => $day->day,
                 'isCurrentMonth' => $day->isSameMonth($month),
                 'isToday' => $day->isSameDay($today),
+                'categories' => $categories[$day->toDateString()] ?? [],
+                'hasAssignedEvent' => array_key_exists($day->toDateString(), $categories),
+                'isReadyToWork' => array_key_exists($day->toDateString(), $availableDates),
             ];
         }
 
