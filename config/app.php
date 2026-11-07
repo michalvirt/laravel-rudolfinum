@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Empty: no proxy is trusted. "*" or a comma-separated list of IPs / CIDRs:
+    | the reverse proxy in front of the app. The container sets TRUSTED_PROXIES
+    | in its environment; configuration is cached on startup after that.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES') ?: null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

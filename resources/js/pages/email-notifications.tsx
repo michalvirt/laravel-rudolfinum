@@ -7,7 +7,6 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -19,13 +18,7 @@ import {
     Paper,
     Stack,
     Switch,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
     TablePagination,
-    TableRow,
     TextField,
     ToggleButton,
     ToggleButtonGroup,
@@ -36,6 +29,11 @@ import { useState } from 'react';
 import EmailNotificationActionSettingController from '@/actions/App/Http/Controllers/EmailNotificationActionSettingController';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
+import LocalDateTime from '@/components/local-date-time';
+import PageContainer from '@/components/page-container';
+import PageHeader from '@/components/page-header';
+import ResponsiveDialog from '@/components/responsive-dialog';
+import ResponsiveTable from '@/components/responsive-table';
 import {
     destroy,
     index,
@@ -109,10 +107,6 @@ const languageLabels: Record<string, string> = {
     cs: 'Czech',
 };
 
-function formatDate(value: string | null): string {
-    return value === null ? '-' : new Date(value).toLocaleString();
-}
-
 function ActionChip({
     actionSetting,
     fallback,
@@ -171,8 +165,63 @@ function ActionSettingsList({
                     <ListItem
                         key={actionSetting.id}
                         divider
-                        sx={{ gap: 2, flexWrap: 'wrap' }}
-                        secondaryAction={
+                        data-testid="action-setting"
+                        sx={(theme) => ({
+                            display: 'grid',
+                            alignItems: 'center',
+                            columnGap: 2,
+                            rowGap: 0.5,
+                            gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+                            gridTemplateAreas:
+                                '"switch chip edit" ". sending sending" ". language language"',
+                            [theme.breakpoints.up('md')]: {
+                                gridTemplateColumns:
+                                    'auto minmax(160px, 220px) minmax(0, 1fr) 100px auto',
+                                gridTemplateAreas:
+                                    '"switch chip sending language edit"',
+                            },
+                        })}
+                    >
+                        <Box sx={{ gridArea: 'switch' }}>
+                            <Switch
+                                checked={actionSetting.is_enabled}
+                                onChange={(event) =>
+                                    toggle(actionSetting, event.target.checked)
+                                }
+                                slotProps={{
+                                    input: {
+                                        'aria-label': `Enable ${actionSetting.label}`,
+                                    },
+                                }}
+                            />
+                        </Box>
+                        <Box sx={{ gridArea: 'chip', minWidth: 0 }}>
+                            <ActionChip
+                                actionSetting={actionSetting}
+                                fallback={actionSetting.action}
+                            />
+                        </Box>
+                        <ListItemText
+                            sx={{ gridArea: 'sending', m: 0, minWidth: 0 }}
+                            primary={describeSending(actionSetting)}
+                            secondary={
+                                actionSetting.send_mode === 'batch' ? (
+                                    <>
+                                        Last batch sent:{' '}
+                                        <LocalDateTime
+                                            value={
+                                                actionSetting.last_batch_sent_at
+                                            }
+                                        />
+                                    </>
+                                ) : undefined
+                            }
+                        />
+                        <Typography sx={{ gridArea: 'language' }}>
+                            {languageLabels[actionSetting.language] ??
+                                actionSetting.language}
+                        </Typography>
+                        <Box sx={{ gridArea: 'edit' }}>
                             <Tooltip title="Edit">
                                 <IconButton
                                     edge="end"
@@ -182,38 +231,7 @@ function ActionSettingsList({
                                     <EditIcon />
                                 </IconButton>
                             </Tooltip>
-                        }
-                    >
-                        <Switch
-                            checked={actionSetting.is_enabled}
-                            onChange={(event) =>
-                                toggle(actionSetting, event.target.checked)
-                            }
-                            slotProps={{
-                                input: {
-                                    'aria-label': `Enable ${actionSetting.label}`,
-                                },
-                            }}
-                        />
-                        <Box sx={{ minWidth: 200 }}>
-                            <ActionChip
-                                actionSetting={actionSetting}
-                                fallback={actionSetting.action}
-                            />
                         </Box>
-                        <ListItemText
-                            sx={{ flex: '0 1 auto', minWidth: 220 }}
-                            primary={describeSending(actionSetting)}
-                            secondary={
-                                actionSetting.send_mode === 'batch'
-                                    ? `Last batch sent: ${formatDate(actionSetting.last_batch_sent_at)}`
-                                    : undefined
-                            }
-                        />
-                        <Typography sx={{ minWidth: 100 }}>
-                            {languageLabels[actionSetting.language] ??
-                                actionSetting.language}
-                        </Typography>
                     </ListItem>
                 ))}
             </List>
@@ -239,7 +257,7 @@ function ActionSettingDialog({
     const [isEnabled, setIsEnabled] = useState(actionSetting.is_enabled);
 
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
             <Form
                 {...EmailNotificationActionSettingController.form(
                     actionSetting.id,
@@ -264,7 +282,10 @@ function ActionSettingDialog({
                                     error={Boolean(errors.label)}
                                     helperText={errors.label}
                                 />
-                                <Stack direction="row" spacing={2}>
+                                <Stack
+                                    direction={{ xs: 'column', sm: 'row' }}
+                                    spacing={2}
+                                >
                                     <TextField
                                         name="background_color"
                                         type="color"
@@ -435,7 +456,7 @@ function ActionSettingDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -447,7 +468,7 @@ function NotificationBodyDialog({
     onClose: () => void;
 }) {
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
             <DialogTitle>{notification.subject}</DialogTitle>
             <DialogContent>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -472,7 +493,7 @@ function NotificationBodyDialog({
             <DialogActions>
                 <Button onClick={onClose}>Close</Button>
             </DialogActions>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -493,10 +514,8 @@ export default function EmailNotifications({
     return (
         <>
             <Head title="Email notifications" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
-                <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
-                    Email notifications
-                </Typography>
+            <PageContainer>
+                <PageHeader title="Email notifications" />
 
                 <ActionSettingsList
                     actionSettings={actionSettings}
@@ -566,148 +585,133 @@ export default function EmailNotifications({
                     </Stack>
                 </Stack>
 
-                <TableContainer component={Paper} variant="outlined">
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Created</TableCell>
-                                <TableCell>Action</TableCell>
-                                <TableCell>Receiver</TableCell>
-                                <TableCell>Subject</TableCell>
-                                <TableCell>State</TableCell>
-                                <TableCell>Last attempt</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {notifications.map((notification) => (
-                                <TableRow key={notification.id} hover>
-                                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                        {formatDate(notification.created_at)}
-                                    </TableCell>
-                                    <TableCell>
-                                        <ActionChip
-                                            actionSetting={actionSettings.find(
-                                                (actionSetting) =>
-                                                    actionSetting.action ===
-                                                    notification.action,
-                                            )}
-                                            fallback={notification.action}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        {notification.receiver_email}
-                                    </TableCell>
-                                    <TableCell>
-                                        {notification.subject}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Tooltip
-                                            title={
-                                                notification.error_message ?? ''
-                                            }
-                                        >
-                                            <Chip
-                                                label={notification.state}
-                                                size="small"
-                                                color={
-                                                    stateColors[
-                                                        notification.state
-                                                    ]
-                                                }
-                                            />
-                                        </Tooltip>
-                                    </TableCell>
-                                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                        {formatDate(
-                                            notification.last_attempt_at,
-                                        )}
-                                        {notification.attempts > 0 &&
-                                            ` (${notification.attempts}x)`}
-                                    </TableCell>
-                                    <TableCell
-                                        align="right"
-                                        sx={{ whiteSpace: 'nowrap' }}
-                                    >
-                                        <Tooltip title="Show the email">
-                                            <IconButton
-                                                aria-label={`Show ${notification.subject}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'view',
-                                                        notification,
-                                                    })
-                                                }
-                                            >
-                                                <VisibilityIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        {notification.state !== 'sent' && (
-                                            <Tooltip
-                                                title={
-                                                    notification.state ===
-                                                    'failed'
-                                                        ? 'Resend'
-                                                        : 'Send now'
-                                                }
-                                            >
-                                                <IconButton
-                                                    aria-label={`Send ${notification.subject}`}
-                                                    color="primary"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            send(
-                                                                notification.id,
-                                                            ).url,
-                                                            {},
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
-                                                >
-                                                    <SendIcon />
-                                                </IconButton>
-                                            </Tooltip>
-                                        )}
-                                        <Tooltip title="Delete">
-                                            <IconButton
-                                                aria-label={`Delete ${notification.subject}`}
-                                                color="error"
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'delete',
-                                                        notification,
-                                                    })
-                                                }
-                                            >
-                                                <DeleteIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {notifications.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center">
-                                        No notifications yet.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                    <TablePagination
-                        component="div"
-                        count={pagination.total}
-                        page={pagination.page - 1}
-                        rowsPerPage={pagination.perPage}
-                        rowsPerPageOptions={[]}
-                        onPageChange={(_event, page) =>
-                            visit({ state, page: page + 1 })
-                        }
-                    />
-                </TableContainer>
-            </Box>
+                <ResponsiveTable
+                    testId="email-notifications-table"
+                    rows={notifications}
+                    getRowKey={(notification) => notification.id}
+                    minWidth={980}
+                    emptyMessage="No notifications yet."
+                    columns={[
+                        {
+                            key: 'created',
+                            header: 'Created',
+                            noWrap: true,
+                            render: (notification) => (
+                                <LocalDateTime
+                                    value={notification.created_at}
+                                />
+                            ),
+                        },
+                        {
+                            key: 'action',
+                            header: 'Action',
+                            render: (notification) => (
+                                <ActionChip
+                                    actionSetting={actionSettings.find(
+                                        (actionSetting) =>
+                                            actionSetting.action ===
+                                            notification.action,
+                                    )}
+                                    fallback={notification.action}
+                                />
+                            ),
+                        },
+                        {
+                            key: 'receiver',
+                            header: 'Receiver',
+                            render: (notification) =>
+                                notification.receiver_email,
+                        },
+                        {
+                            key: 'subject',
+                            header: 'Subject',
+                            render: (notification) => notification.subject,
+                        },
+                        {
+                            key: 'state',
+                            header: 'State',
+                            render: (notification) => (
+                                <Tooltip
+                                    title={notification.error_message ?? ''}
+                                >
+                                    <Chip
+                                        label={notification.state}
+                                        size="small"
+                                        color={stateColors[notification.state]}
+                                    />
+                                </Tooltip>
+                            ),
+                        },
+                        {
+                            key: 'last-attempt',
+                            header: 'Last attempt',
+                            noWrap: true,
+                            render: (notification) => (
+                                <>
+                                    <LocalDateTime
+                                        value={notification.last_attempt_at}
+                                    />
+                                    {notification.attempts > 0 &&
+                                        ` (${notification.attempts}x)`}
+                                </>
+                            ),
+                        },
+                    ]}
+                    actions={[
+                        {
+                            key: 'show',
+                            label: 'Show the email',
+                            ariaLabel: (notification) =>
+                                `Show ${notification.subject}`,
+                            icon: <VisibilityIcon />,
+                            onClick: (notification) =>
+                                setDialog({ type: 'view', notification }),
+                        },
+                        {
+                            key: 'send',
+                            label: 'Send now',
+                            ariaLabel: (notification) =>
+                                `Send ${notification.subject}`,
+                            icon: <SendIcon />,
+                            color: 'primary',
+                            isHidden: (notification) =>
+                                notification.state === 'sent',
+                            onClick: (notification) =>
+                                router.post(
+                                    send(notification.id).url,
+                                    {},
+                                    { preserveScroll: true },
+                                ),
+                        },
+                        {
+                            key: 'delete',
+                            label: 'Delete',
+                            ariaLabel: (notification) =>
+                                `Delete ${notification.subject}`,
+                            icon: <DeleteIcon />,
+                            color: 'error',
+                            onClick: (notification) =>
+                                setDialog({ type: 'delete', notification }),
+                        },
+                    ]}
+                    footer={
+                        <TablePagination
+                            component="div"
+                            count={pagination.total}
+                            page={pagination.page - 1}
+                            rowsPerPage={pagination.perPage}
+                            rowsPerPageOptions={[]}
+                            onPageChange={(_event, page) =>
+                                visit({ state, page: page + 1 })
+                            }
+                            sx={{
+                                '& .MuiTablePagination-selectLabel, & .MuiTablePagination-input':
+                                    { display: { xs: 'none', sm: 'block' } },
+                            }}
+                        />
+                    }
+                />
+            </PageContainer>
 
             {dialog?.type === 'view' && (
                 <NotificationBodyDialog

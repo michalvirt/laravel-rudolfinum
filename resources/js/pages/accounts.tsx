@@ -4,11 +4,9 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import {
-    Box,
     Button,
     Checkbox,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogContentText,
@@ -16,17 +14,8 @@ import {
     FormControlLabel,
     FormGroup,
     FormHelperText,
-    IconButton,
-    Paper,
     Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     TextField,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import { useState } from 'react';
@@ -39,6 +28,10 @@ import { update as updatePassword } from '@/actions/App/Http/Controllers/Account
 import PermissionGroupNotificationPermissionController from '@/actions/App/Http/Controllers/PermissionGroupNotificationPermissionController';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
+import PageContainer from '@/components/page-container';
+import PageHeader from '@/components/page-header';
+import ResponsiveDialog from '@/components/responsive-dialog';
+import ResponsiveTable from '@/components/responsive-table';
 
 type Account = {
     id: string;
@@ -131,7 +124,7 @@ function AccountDialog({
     const group = permissionGroups.find((item) => item.id === groupId);
 
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
             <Form {...formProps} onSuccess={onClose}>
                 {({ errors, processing }) => (
                     <>
@@ -230,7 +223,7 @@ function AccountDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -291,7 +284,7 @@ function GroupDialog({
     notificationPermissions: NotificationPermission[];
 }) {
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form
                 {...PermissionGroupNotificationPermissionController.form(
                     group.id,
@@ -331,7 +324,7 @@ function GroupDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -363,7 +356,7 @@ function ResetPasswordDialog({
     onClose,
 }: DialogProps & { account: Account }) {
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form
                 {...updatePassword.form(account.id)}
                 onSuccess={onClose}
@@ -394,7 +387,7 @@ function ResetPasswordDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -418,20 +411,10 @@ export default function Accounts({
     return (
         <>
             <Head title="Accounts" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                        mb: 2,
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Typography variant="h5" component="h1">
-                        Accounts
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
+            <PageContainer>
+                <PageHeader
+                    title="Accounts"
+                    actions={
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
@@ -439,8 +422,8 @@ export default function Accounts({
                         >
                             Add account
                         </Button>
-                    </Stack>
-                </Stack>
+                    }
+                />
 
                 <TextField
                     type="search"
@@ -452,174 +435,141 @@ export default function Accounts({
                     sx={{ mb: 2 }}
                 />
 
-                <TableContainer component={Paper} variant="outlined">
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Name</TableCell>
-                                <TableCell>Email</TableCell>
-                                <TableCell>Phone</TableCell>
-                                <TableCell>Permission group</TableCell>
-                                <TableCell>Notifications</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {visibleAccounts.map((account) => (
-                                <TableRow key={account.id} hover>
-                                    <TableCell>
-                                        {fullName(account)}
-                                        {account.isCurrentUser && (
-                                            <Chip
-                                                label="You"
-                                                size="small"
-                                                sx={{ ml: 1 }}
-                                            />
-                                        )}
-                                    </TableCell>
-                                    <TableCell>{account.email}</TableCell>
-                                    <TableCell>
-                                        {account.phone ?? '—'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {account.permission_group ?? (
-                                            <Typography
-                                                variant="body2"
-                                                sx={{ color: 'text.secondary' }}
-                                            >
-                                                No group
-                                            </Typography>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <NotificationChips
-                                            labels={notificationLabels(
-                                                account.notification_permissions,
-                                                notificationPermissions,
-                                            )}
+                <ResponsiveTable
+                    testId="accounts-table"
+                    rows={visibleAccounts}
+                    getRowKey={(account) => account.id}
+                    minWidth={820}
+                    emptyMessage="No accounts found."
+                    columns={[
+                        {
+                            key: 'name',
+                            header: 'Name',
+                            render: (account) => (
+                                <>
+                                    {fullName(account)}
+                                    {account.isCurrentUser && (
+                                        <Chip
+                                            label="You"
+                                            size="small"
+                                            sx={{ ml: 1 }}
                                         />
-                                    </TableCell>
-                                    <TableCell
-                                        align="right"
-                                        sx={{ whiteSpace: 'nowrap' }}
+                                    )}
+                                </>
+                            ),
+                        },
+                        {
+                            key: 'email',
+                            header: 'Email',
+                            render: (account) => account.email,
+                        },
+                        {
+                            key: 'phone',
+                            header: 'Phone',
+                            render: (account) => account.phone ?? '—',
+                        },
+                        {
+                            key: 'group',
+                            header: 'Permission group',
+                            render: (account) =>
+                                account.permission_group ?? (
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ color: 'text.secondary' }}
                                     >
-                                        <Tooltip title="Edit">
-                                            <IconButton
-                                                aria-label={`Edit ${fullName(account)}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'edit',
-                                                        account,
-                                                    })
-                                                }
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Reset password">
-                                            <IconButton
-                                                aria-label={`Reset password of ${fullName(account)}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'password',
-                                                        account,
-                                                    })
-                                                }
-                                            >
-                                                <LockResetIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip
-                                            title={
-                                                account.isCurrentUser
-                                                    ? 'You cannot delete your own account'
-                                                    : 'Delete'
-                                            }
-                                        >
-                                            <span>
-                                                <IconButton
-                                                    aria-label={`Delete ${fullName(account)}`}
-                                                    color="error"
-                                                    disabled={
-                                                        account.isCurrentUser
-                                                    }
-                                                    onClick={() =>
-                                                        setDialog({
-                                                            type: 'delete',
-                                                            account,
-                                                        })
-                                                    }
-                                                >
-                                                    <DeleteIcon />
-                                                </IconButton>
-                                            </span>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {visibleAccounts.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6} align="center">
-                                        No accounts found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                        No group
+                                    </Typography>
+                                ),
+                        },
+                        {
+                            key: 'notifications',
+                            header: 'Notifications',
+                            render: (account) => (
+                                <NotificationChips
+                                    labels={notificationLabels(
+                                        account.notification_permissions,
+                                        notificationPermissions,
+                                    )}
+                                />
+                            ),
+                        },
+                    ]}
+                    actions={[
+                        {
+                            key: 'edit',
+                            label: 'Edit',
+                            ariaLabel: (account) => `Edit ${fullName(account)}`,
+                            icon: <EditIcon />,
+                            onClick: (account) =>
+                                setDialog({ type: 'edit', account }),
+                        },
+                        {
+                            key: 'password',
+                            label: 'Reset password',
+                            ariaLabel: (account) =>
+                                `Reset password of ${fullName(account)}`,
+                            icon: <LockResetIcon />,
+                            onClick: (account) =>
+                                setDialog({ type: 'password', account }),
+                        },
+                        {
+                            key: 'delete',
+                            label: 'Delete',
+                            ariaLabel: (account) =>
+                                `Delete ${fullName(account)}`,
+                            icon: <DeleteIcon />,
+                            color: 'error',
+                            disabledReason: (account) =>
+                                account.isCurrentUser
+                                    ? 'You cannot delete your own account'
+                                    : null,
+                            onClick: (account) =>
+                                setDialog({ type: 'delete', account }),
+                        },
+                    ]}
+                />
 
                 <Typography variant="h6" component="h2" sx={{ mt: 4, mb: 1 }}>
                     Notifications per permission group
                 </Typography>
-                <TableContainer component={Paper} variant="outlined">
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Permission group</TableCell>
-                                <TableCell>Notifications</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {permissionGroups.map((group) => (
-                                <TableRow key={group.id} hover>
-                                    <TableCell>{group.name}</TableCell>
-                                    <TableCell>
-                                        <NotificationChips
-                                            labels={notificationLabels(
-                                                group.notification_permissions,
-                                                notificationPermissions,
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        <Tooltip title="Edit notifications">
-                                            <IconButton
-                                                aria-label={`Edit notifications of ${group.name}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'group',
-                                                        group,
-                                                    })
-                                                }
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {permissionGroups.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={3} align="center">
-                                        No permission groups found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Box>
+                <ResponsiveTable
+                    testId="permission-groups-table"
+                    rows={permissionGroups}
+                    getRowKey={(group) => group.id}
+                    minWidth={480}
+                    emptyMessage="No permission groups found."
+                    columns={[
+                        {
+                            key: 'group',
+                            header: 'Permission group',
+                            render: (group) => group.name,
+                        },
+                        {
+                            key: 'notifications',
+                            header: 'Notifications',
+                            render: (group) => (
+                                <NotificationChips
+                                    labels={notificationLabels(
+                                        group.notification_permissions,
+                                        notificationPermissions,
+                                    )}
+                                />
+                            ),
+                        },
+                    ]}
+                    actions={[
+                        {
+                            key: 'edit',
+                            label: 'Edit notifications',
+                            ariaLabel: (group) =>
+                                `Edit notifications of ${group.name}`,
+                            icon: <EditIcon />,
+                            onClick: (group) =>
+                                setDialog({ type: 'group', group }),
+                        },
+                    ]}
+                />
+            </PageContainer>
 
             {dialog?.type === 'create' && (
                 <AccountDialog

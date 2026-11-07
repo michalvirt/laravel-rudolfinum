@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Locale;
 use App\Enums\Permission;
 use App\Models\PermissionGroup;
 use App\Models\User;
@@ -38,6 +39,7 @@ class UpdateAccountRequest extends FormRequest
             ],
             'phone' => ['nullable', 'string', 'max:255'],
             'permission_group_id' => ['nullable', Rule::exists(PermissionGroup::class, 'id')],
+            'locale' => ['sometimes', Rule::enum(Locale::class)],
             'permissions' => ['array'],
             'permissions.*' => ['distinct', Rule::enum(Permission::class)->only(Permission::notifications())],
         ];

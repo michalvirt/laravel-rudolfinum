@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ColorScheme;
+use App\Enums\Locale;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,6 +37,8 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()),
             ],
             'phone' => ['nullable', 'string', 'max:255'],
+            'color_scheme' => ['required', Rule::enum(ColorScheme::class)],
+            'locale' => ['required', Rule::enum(Locale::class)],
         ];
     }
 }

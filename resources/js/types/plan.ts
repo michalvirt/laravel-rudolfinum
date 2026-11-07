@@ -49,6 +49,8 @@ export type PlanDay = {
     isWeekend: boolean;
     isToday: boolean;
     availableUserIds: string[];
+    /** Names of the events of the day the signed-in user is assigned to. */
+    myEventNames: Array<string | null>;
     events: PlanEvent[];
 };
 
@@ -58,6 +60,10 @@ export type PlanMonth = {
     previousMonth: string;
     nextMonth: string;
     currentMonth: string;
+    /** The server's current date (Y-m-d). */
+    today: string;
     staffVisible: boolean;
     days: PlanDay[];
 };
+
+export type PlanEventsFilter = 'mine' | 'all';

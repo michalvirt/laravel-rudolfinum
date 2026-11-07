@@ -48,22 +48,22 @@ curl -b jar.txt -c jar.txt -X POST http://localhost:8000/login \
 
 Routes are protected by `auth` and a `can:<permission>` gate.
 
-| Permission                   | Endpoints                                                         |
-| ---------------------------- | ----------------------------------------------------------------- |
-| none (public)                | `/`, `/up`                                                        |
-| guest only                   | `GET/POST /login`                                                 |
-| authenticated                | `POST /logout`                                                    |
-| `calendar.view`              | `GET /calendar`                                                   |
-| `plan-calendar.view`         | `GET /plan-calendar-view`, `PUT /plan-calendar-view/availability` |
-| `plan-calendar.edit`         | `/plan-calendar-edit*`, `/plan-events*`, `/plan-event-objects*`   |
-| `plan-categories.manage`     | `/plan-categories*`                                               |
-| `plan-import.manage`         | `/plan-import*`                                                   |
-| `email-notifications.manage` | `/email-notifications*`                                           |
-| `accounts.manage`            | `/accounts*`, `/permission-groups*`                               |
+| Permission                   | Endpoints                                                                                                                                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| none (public)                | `/`, `/up`                                                                                                                                                                              |
+| guest only                   | `GET/POST /login`                                                                                                                                                                       |
+| authenticated                | `POST /logout`                                                                                                                                                                          |
+| `calendar.view`              | `GET /calendar`                                                                                                                                                                         |
+| `plan-calendar.view`         | `GET /plan-calendar-view`, `PUT /plan-calendar-view/availability`, `PUT /plan-calendar-view/events-filter`, `GET /plan-calendar-view/export/xlsx`, `GET /plan-calendar-view/export/pdf` |
+| `plan-calendar.edit`         | `/plan-calendar-edit*`, `/plan-events*`, `/plan-event-objects*`                                                                                                                         |
+| `plan-categories.manage`     | `/plan-categories*`                                                                                                                                                                     |
+| `plan-import.manage`         | `/plan-import*`                                                                                                                                                                         |
+| `email-notifications.manage` | `/email-notifications*`                                                                                                                                                                 |
+| `accounts.manage`            | `/accounts*`, `/permission-groups*`                                                                                                                                                     |
 
-Two more permissions do not protect an endpoint, they only make a user receive an email notification: `importGoogleSheet.notification` and `planEventChange.notification`. They can be set on a group or on a single account (`/accounts`).
+Three more permissions do not protect an endpoint, they only make a user receive an email notification: `importGoogleSheet.notification`, `planEventChange.notification` and `planAvailabilityRemoved.notification`. They can be set on a group or on a single account (`/accounts`).
 
-Default groups: **Administrators** (all nine permissions), **Planners** (`calendar.view`, `plan-calendar.view`, `plan-calendar.edit`, `planEventChange.notification`), **Viewers** (`calendar.view`, `plan-calendar.view`, `planEventChange.notification`).
+Default groups: **Administrators** (all ten permissions), **Planners** (`calendar.view`, `plan-calendar.view`, `plan-calendar.edit`, `planEventChange.notification`, `planAvailabilityRemoved.notification`), **Viewers** (`calendar.view`, `plan-calendar.view`, `planEventChange.notification`).
 
 ## Conventions
 
@@ -120,53 +120,57 @@ Shared props on every page: `name`, `auth.user` (`null` for guests) and `errors`
 
 ## Endpoint index
 
-| Method | Path                                                            | Name                                                | Permission                   | Summary                                     |
-| ------ | --------------------------------------------------------------- | --------------------------------------------------- | ---------------------------- | ------------------------------------------- |
-| GET    | `/up`                                                           | none                                                | none                         | Health check                                |
-| GET    | `/`                                                             | `home`                                              | none                         | Home page                                   |
-| GET    | `/login`                                                        | `login`                                             | guest                        | Login form                                  |
-| POST   | `/login`                                                        | `login.store`                                       | guest                        | Sign in                                     |
-| POST   | `/logout`                                                       | `logout`                                            | auth                         | Sign out                                    |
-| PUT    | `/profile`                                                      | `profile.update`                                    | auth                         | Update your own profile                     |
-| PUT    | `/profile/password`                                             | `profile.password.update`                           | auth                         | Change your own password                    |
-| GET    | `/calendar`                                                     | `calendar`                                          | `calendar.view`              | Month calendar                              |
-| GET    | `/plan-calendar-view`                                           | `plan-calendar-view`                                | `plan-calendar.view`         | Plan of a month (read-only)                 |
-| PUT    | `/plan-calendar-view/availability`                              | `plan-calendar-view.availability`                   | `plan-calendar.view`         | Mark or clear an available day              |
-| POST   | `/plan-events/{planEvent}/change-acknowledgement`               | `plan-events.change-acknowledgement`                | `plan-calendar.view`         | Assigned user confirms an accepted change   |
-| GET    | `/plan-calendar-edit`                                           | `plan-calendar-edit`                                | `plan-calendar.edit`         | Plan editor                                 |
-| PUT    | `/plan-calendar-edit/staff-visibility`                          | `plan-calendar-edit.staff-visibility`               | `plan-calendar.edit`         | Show or hide staff for a month              |
-| POST   | `/plan-events`                                                  | `plan-events.store`                                 | `plan-calendar.edit`         | Add an event to a day                       |
-| PUT    | `/plan-events/{planEvent}`                                      | `plan-events.update`                                | `plan-calendar.edit`         | Show or hide original text                  |
-| DELETE | `/plan-events/{planEvent}`                                      | `plan-events.destroy`                               | `plan-calendar.edit`         | Remove a manual event                       |
-| PUT    | `/plan-events/{planEvent}/assignments`                          | `plan-events.assignments`                           | `plan-calendar.edit`         | Assign operators and engineers              |
-| PUT    | `/plan-events/{planEvent}/objects/order`                        | `plan-events.objects.order`                         | `plan-calendar.edit`         | Reorder objects                             |
-| POST   | `/plan-event-objects`                                           | `plan-event-objects.store`                          | `plan-calendar.edit`         | Add an object                               |
-| PUT    | `/plan-event-objects/{planEventObject}`                         | `plan-event-objects.update`                         | `plan-calendar.edit`         | Change an object                            |
-| DELETE | `/plan-event-objects/{planEventObject}`                         | `plan-event-objects.destroy`                        | `plan-calendar.edit`         | Remove an object                            |
-| GET    | `/plan-categories`                                              | `plan-categories.index`                             | `plan-categories.manage`     | List categories                             |
-| POST   | `/plan-categories`                                              | `plan-categories.store`                             | `plan-categories.manage`     | Create a category                           |
-| PUT    | `/plan-categories/{planEventCategory}`                          | `plan-categories.update`                            | `plan-categories.manage`     | Update a category                           |
-| DELETE | `/plan-categories/{planEventCategory}`                          | `plan-categories.destroy`                           | `plan-categories.manage`     | Delete an unused category                   |
-| GET    | `/plan-import`                                                  | `plan-import.index`                                 | `plan-import.manage`         | Imports and rows                            |
-| POST   | `/plan-import`                                                  | `plan-import.store`                                 | `plan-import.manage`         | Save an import                              |
-| POST   | `/plan-import/tabs`                                             | `plan-import.tabs`                                  | `plan-import.manage`         | List tabs of a spreadsheet (JSON)           |
-| PUT    | `/plan-import/{googleSheetImportSetting}`                       | `plan-import.update`                                | `plan-import.manage`         | Update an import                            |
-| DELETE | `/plan-import/{googleSheetImportSetting}`                       | `plan-import.destroy`                               | `plan-import.manage`         | Delete an import                            |
-| POST   | `/plan-import/{googleSheetImportSetting}/run`                   | `plan-import.run`                                   | `plan-import.manage`         | Run an import now                           |
-| POST   | `/plan-import/{googleSheetImportSetting}/changes/accept`        | `plan-import.changes.accept-all`                    | `plan-import.manage`         | Accept all pending changes                  |
-| POST   | `/plan-import/changes/{googleSheetImport}/accept`               | `plan-import.changes.accept`                        | `plan-import.manage`         | Accept the changes of one row               |
-| GET    | `/email-notifications?state=&page=`                             | `email-notifications.index`                         | `email-notifications.manage` | Notification log and settings               |
-| PUT    | `/email-notifications/actions/{emailNotificationActionSetting}` | `email-notifications.actions.update`                | `email-notifications.manage` | Save the settings of one notification       |
-| POST   | `/email-notifications/send-pending`                             | `email-notifications.send-pending`                  | `email-notifications.manage` | Send every waiting notification             |
-| POST   | `/email-notifications/send-failed`                              | `email-notifications.send-failed`                   | `email-notifications.manage` | Send every failed notification again        |
-| POST   | `/email-notifications/{emailNotificationLog}/send`              | `email-notifications.send`                          | `email-notifications.manage` | Send or resend one notification             |
-| DELETE | `/email-notifications/{emailNotificationLog}`                   | `email-notifications.destroy`                       | `email-notifications.manage` | Delete a log row                            |
-| GET    | `/accounts`                                                     | `accounts.index`                                    | `accounts.manage`            | List accounts                               |
-| POST   | `/accounts`                                                     | `accounts.store`                                    | `accounts.manage`            | Create an account                           |
-| PUT    | `/accounts/{account}`                                           | `accounts.update`                                   | `accounts.manage`            | Update an account                           |
-| DELETE | `/accounts/{account}`                                           | `accounts.destroy`                                  | `accounts.manage`            | Delete an account                           |
-| PUT    | `/accounts/{account}/password`                                  | `accounts.password.update`                          | `accounts.manage`            | Reset a password                            |
-| PUT    | `/permission-groups/{permissionGroup}/notification-permissions` | `permission-groups.notification-permissions.update` | `accounts.manage`            | Set the notification permissions of a group |
+| Method | Path                                                            | Name                                                | Permission                           | Summary                                     |
+| ------ | --------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------ | ------------------------------------------- |
+| GET    | `/up`                                                           | none                                                | none                                 | Health check                                |
+| GET    | `/`                                                             | `home`                                              | none                                 | Home page                                   |
+| GET    | `/login`                                                        | `login`                                             | guest                                | Login form                                  |
+| POST   | `/login`                                                        | `login.store`                                       | guest                                | Sign in                                     |
+| POST   | `/logout`                                                       | `logout`                                            | auth                                 | Sign out                                    |
+| PUT    | `/profile`                                                      | `profile.update`                                    | auth                                 | Update your own profile                     |
+| PUT    | `/profile/password`                                             | `profile.password.update`                           | auth                                 | Change your own password                    |
+| PUT    | `/color-scheme`                                                 | auth                                                | Switch light or dark for the session |
+| GET    | `/calendar`                                                     | `calendar`                                          | `calendar.view`                      | Month calendar                              |
+| GET    | `/plan-calendar-view`                                           | `plan-calendar-view`                                | `plan-calendar.view`                 | Plan of a month (read-only)                 |
+| PUT    | `/plan-calendar-view/availability`                              | `plan-calendar-view.availability`                   | `plan-calendar.view`                 | Mark or clear an available day              |
+| PUT    | `/plan-calendar-view/events-filter`                             | `plan-calendar-view.events-filter`                  | `plan-calendar.view`                 | Choose my events or all events (session)    |
+| GET    | `/plan-calendar-view/export/xlsx`                               | `plan-calendar.view`                                | Download the month as XLSX           |
+| GET    | `/plan-calendar-view/export/pdf`                                | `plan-calendar.view`                                | Download the month as PDF            |
+| POST   | `/plan-events/{planEvent}/change-acknowledgement`               | `plan-events.change-acknowledgement`                | `plan-calendar.view`                 | Assigned user confirms an accepted change   |
+| GET    | `/plan-calendar-edit`                                           | `plan-calendar-edit`                                | `plan-calendar.edit`                 | Plan editor                                 |
+| PUT    | `/plan-calendar-edit/staff-visibility`                          | `plan-calendar-edit.staff-visibility`               | `plan-calendar.edit`                 | Show or hide staff for a month              |
+| POST   | `/plan-events`                                                  | `plan-events.store`                                 | `plan-calendar.edit`                 | Add an event to a day                       |
+| PUT    | `/plan-events/{planEvent}`                                      | `plan-events.update`                                | `plan-calendar.edit`                 | Show or hide original text                  |
+| DELETE | `/plan-events/{planEvent}`                                      | `plan-events.destroy`                               | `plan-calendar.edit`                 | Remove a manual event                       |
+| PUT    | `/plan-events/{planEvent}/assignments`                          | `plan-events.assignments`                           | `plan-calendar.edit`                 | Assign operators and engineers              |
+| PUT    | `/plan-events/{planEvent}/objects/order`                        | `plan-events.objects.order`                         | `plan-calendar.edit`                 | Reorder objects                             |
+| POST   | `/plan-event-objects`                                           | `plan-event-objects.store`                          | `plan-calendar.edit`                 | Add an object                               |
+| PUT    | `/plan-event-objects/{planEventObject}`                         | `plan-event-objects.update`                         | `plan-calendar.edit`                 | Change an object                            |
+| DELETE | `/plan-event-objects/{planEventObject}`                         | `plan-event-objects.destroy`                        | `plan-calendar.edit`                 | Remove an object                            |
+| GET    | `/plan-categories`                                              | `plan-categories.index`                             | `plan-categories.manage`             | List categories                             |
+| POST   | `/plan-categories`                                              | `plan-categories.store`                             | `plan-categories.manage`             | Create a category                           |
+| PUT    | `/plan-categories/{planEventCategory}`                          | `plan-categories.update`                            | `plan-categories.manage`             | Update a category                           |
+| DELETE | `/plan-categories/{planEventCategory}`                          | `plan-categories.destroy`                           | `plan-categories.manage`             | Delete an unused category                   |
+| GET    | `/plan-import`                                                  | `plan-import.index`                                 | `plan-import.manage`                 | Imports and rows                            |
+| POST   | `/plan-import`                                                  | `plan-import.store`                                 | `plan-import.manage`                 | Save an import                              |
+| POST   | `/plan-import/tabs`                                             | `plan-import.tabs`                                  | `plan-import.manage`                 | List tabs of a spreadsheet (JSON)           |
+| PUT    | `/plan-import/{googleSheetImportSetting}`                       | `plan-import.update`                                | `plan-import.manage`                 | Update an import                            |
+| DELETE | `/plan-import/{googleSheetImportSetting}`                       | `plan-import.destroy`                               | `plan-import.manage`                 | Delete an import                            |
+| POST   | `/plan-import/{googleSheetImportSetting}/run`                   | `plan-import.run`                                   | `plan-import.manage`                 | Run an import now                           |
+| POST   | `/plan-import/{googleSheetImportSetting}/changes/accept`        | `plan-import.changes.accept-all`                    | `plan-import.manage`                 | Accept all pending changes                  |
+| POST   | `/plan-import/changes/{googleSheetImport}/accept`               | `plan-import.changes.accept`                        | `plan-import.manage`                 | Accept the changes of one row               |
+| GET    | `/email-notifications?state=&page=`                             | `email-notifications.index`                         | `email-notifications.manage`         | Notification log and settings               |
+| PUT    | `/email-notifications/actions/{emailNotificationActionSetting}` | `email-notifications.actions.update`                | `email-notifications.manage`         | Save the settings of one notification       |
+| POST   | `/email-notifications/send-pending`                             | `email-notifications.send-pending`                  | `email-notifications.manage`         | Send every waiting notification             |
+| POST   | `/email-notifications/send-failed`                              | `email-notifications.send-failed`                   | `email-notifications.manage`         | Send every failed notification again        |
+| POST   | `/email-notifications/{emailNotificationLog}/send`              | `email-notifications.send`                          | `email-notifications.manage`         | Send or resend one notification             |
+| DELETE | `/email-notifications/{emailNotificationLog}`                   | `email-notifications.destroy`                       | `email-notifications.manage`         | Delete a log row                            |
+| GET    | `/accounts`                                                     | `accounts.index`                                    | `accounts.manage`                    | List accounts                               |
+| POST   | `/accounts`                                                     | `accounts.store`                                    | `accounts.manage`                    | Create an account                           |
+| PUT    | `/accounts/{account}`                                           | `accounts.update`                                   | `accounts.manage`                    | Update an account                           |
+| DELETE | `/accounts/{account}`                                           | `accounts.destroy`                                  | `accounts.manage`                    | Delete an account                           |
+| PUT    | `/accounts/{account}/password`                                  | `accounts.password.update`                          | `accounts.manage`                    | Reset a password                            |
+| PUT    | `/permission-groups/{permissionGroup}/notification-permissions` | `permission-groups.notification-permissions.update` | `accounts.manage`                    | Set the notification permissions of a group |
 
 ## Endpoints in detail
 
@@ -192,14 +196,25 @@ Every signed-in user can change their own account on the home page (`/`), no per
 
 #### `PUT /profile`
 
-| Field     | Rules                                                     |
-| --------- | --------------------------------------------------------- |
-| `name`    | required, string, max 255                                 |
-| `surname` | required, string, max 255                                 |
-| `email`   | required, email, max 255, unique among the other accounts |
-| `phone`   | optional, string, max 255                                 |
+| Field          | Rules                                                     |
+| -------------- | --------------------------------------------------------- |
+| `name`         | required, string, max 255                                 |
+| `surname`      | required, string, max 255                                 |
+| `email`        | required, email, max 255, unique among the other accounts |
+| `phone`        | optional, string, max 255                                 |
+| `color_scheme` | required, `light`, `dark` or `system`                     |
 
-Updates the signed-in user only. The permission group and permissions cannot be changed here.
+Updates the signed-in user only. The permission group and permissions cannot be changed here. The saved `color_scheme` is the permanent theme of the user; saving the profile also clears the session toggle of `PUT /color-scheme`.
+
+#### `PUT /color-scheme`
+
+| Field          | Rules                       |
+| -------------- | --------------------------- |
+| `color_scheme` | required, `light` or `dark` |
+
+The quick theme toggle of the app bar (desktop) and the drawer (mobile). Stores the choice in the session (`color_scheme`), not in the database, and redirects back. `system` is not accepted here, it can only be saved with `PUT /profile`. The active scheme is the session value, else the saved `users.color_scheme`; guests always get `light`.
+
+Every Inertia response shares `color_scheme` (the saved value) and `active_color_scheme` (the one in use); both are `light` for guests. The server writes the active scheme to `data-mui-color-scheme` on `<html>` before the first paint, so there is no flash; `system` follows the device setting with a small inline script.
 
 #### `PUT /profile/password`
 
@@ -222,17 +237,21 @@ Props: `month`, `monthLabel`, `previousMonth`, `nextMonth`, `currentMonth`, `wee
 
 Props:
 
-| Prop                                                                | Description                                                                                                                                                                                    |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `month`, `monthLabel`, `previousMonth`, `nextMonth`, `currentMonth` | Navigation                                                                                                                                                                                     |
-| `staffVisible`                                                      | Whether the month's staff is shown in the view                                                                                                                                                 |
-| `days[]`                                                            | `date`, `day`, `weekday`, `isWeekend`, `isToday`, `availableUserIds[]` (first selector first), `events[]`                                                                                      |
-| `days[].events[]`                                                   | `id`, `name`, `showOriginalText`, `originalTextChanged`, `awaitsChangeAcknowledgement`, `isImported`, `hasChanges`, `changedFields[]`, `changedName`, `assignments` (6 positions), `objects[]` |
-| `days[].events[].objects[]`                                         | `id`, `text`, `plan_event_category_id`, `category` (`{ id, label, background_color, font_color }`), in the saved order                                                                         |
-| `staff[]`                                                           | `{ id, name, surname }` of every user                                                                                                                                                          |
-| `categories[]`                                                      | Edit page only: `{ id, label, background_color, font_color }`                                                                                                                                  |
+| Prop                                                                         | Description                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `month`, `monthLabel`, `previousMonth`, `nextMonth`, `currentMonth`, `today` | Navigation; `today` is the server's current date (`Y-m-d`) and decides which days the "Ready to work" checkbox is enabled for (`day.date >= today`)                                            |
+| `staffVisible`                                                               | Whether the month's staff is shown in the view                                                                                                                                                 |
+| `days[]`                                                                     | `date`, `day`, `weekday`, `isWeekend`, `isToday`, `availableUserIds[]` (first selector first), `myEventNames[]`, `events[]`                                                                    |
+| `days[].events[]`                                                            | `id`, `name`, `showOriginalText`, `originalTextChanged`, `awaitsChangeAcknowledgement`, `isImported`, `hasChanges`, `changedFields[]`, `changedName`, `assignments` (6 positions), `objects[]` |
+| `days[].events[].objects[]`                                                  | `id`, `text`, `plan_event_category_id`, `category` (`{ id, label, background_color, font_color }`), in the saved order                                                                         |
+| `staff[]`                                                                    | `{ id, name, surname }` of every user                                                                                                                                                          |
+| `categories[]`                                                               | Edit page only: `{ id, label, background_color, font_color }`                                                                                                                                  |
 
 In the view, `assignments` are all `null` unless the month is made visible. The edit page always includes them.
+
+The view page also returns `eventsFilter` (`mine` or `all`, the choice of the user) and `eventsFilterFallback`. With `mine`, only the events where the user is an operator or an engineer are listed. When the user has no such event in the month, or the staff of the month is hidden, all events are listed, `eventsFilterFallback` is `true` and the choice stays `mine`. The edit page has no filter and always lists all events.
+
+`days[].myEventNames` (view page) lists the names of the events of that day the signed-in user is assigned to as operator or engineer, whether the staff of the month is shown or not and whatever the events filter is. It is computed for the viewer only and tells nothing about other users. The "Ready to work" confirmation dialog uses it. It is empty on the edit page.
 
 `awaitsChangeAcknowledgement` is `true` only on the view page, only for a user assigned to the event, while `originalTextChanged` is `true` and that user has not confirmed the change yet. It is independent of the month's staff visibility. The page shows the orange row and the confirm button for such events only.
 
@@ -242,12 +261,30 @@ No body. The logged-in user confirms that they know about the accepted change of
 
 #### `PUT /plan-calendar-view/availability`
 
-| Field       | Rules                                                      |
-| ----------- | ---------------------------------------------------------- |
-| `date`      | required, `Y-m-d`, on or after the first day of next month |
-| `available` | required, boolean (`true` selects, `false` clears)         |
+| Field       | Rules                                                 |
+| ----------- | ----------------------------------------------------- |
+| `date`      | required, `Y-m-d`, today or later (the server's date) |
+| `available` | required, boolean (`true` selects, `false` clears)    |
 
-Affects only the logged-in user. Re-selecting a selected day keeps its original timestamp.
+Affects only the logged-in user. Re-selecting a selected day keeps its original timestamp. Days before today, in the current or in a past month, are rejected (`422`, `date`), also when clearing.
+
+Clearing a day (`available = false`) runs in one transaction: the availability is deleted and the user's operator and engineer positions on the plan events of that date are emptied (other dates and other users' positions are untouched). Only when the day was really selected: a repeated clear changes nothing. After the commit the `plan_availability_removed` notification is created for every receiver (by default the Planners and Administrators, the user who cleared the day included), but only when the user was removed from at least one event; the response then flashes `success` ("You were removed from the day and the planners were notified."). A day without an event is only cleared and sends nothing.
+
+#### `PUT /plan-calendar-view/events-filter`
+
+| Field           | Rules                     |
+| --------------- | ------------------------- |
+| `events_filter` | required, `mine` or `all` |
+
+Stores the choice in the session (`plan_calendar_events_filter`), not in the database, and redirects back. It survives reloads and month changes and ends with the session (logout). Without a valid value in the session the default of the permission group applies: `all` for Administrators and Planners, `mine` for Viewers, any other group and users without a group.
+
+#### `GET /plan-calendar-view/export/xlsx?month=YYYY-MM` and `GET /plan-calendar-view/export/pdf?month=YYYY-MM`
+
+Download the plan of the month as a file. Requires `plan-calendar.view`. `month` is optional (`Y-m`, default: the current month); an invalid value returns `422`.
+
+All events of the month are exported, the "My events / All events" choice is ignored. Columns: Date, Category, Event, Objects, Operators, Technics (the engineers); one row per event in plan order. Operators and Technics are empty while the staff of the month is hidden, like on the page. The XLSX has one sheet with dates formatted `dd.mm.yyyy`; the PDF is A4 landscape in DejaVu Sans, so Czech characters print correctly. Headings are English. File names are `plan-calendar-YYYY-MM.xlsx` and `.pdf`.
+
+The response is a file download (`Content-Disposition: attachment`), not an Inertia page, so the page opens it with a plain link (works on phones and tablets). The export menu says "Exports all events of the month".
 
 #### `PUT /plan-calendar-edit/staff-visibility`
 

@@ -12,23 +12,13 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
     FormControlLabel,
-    IconButton,
-    Paper,
     Stack,
     Switch,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     TextField,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import { useState } from 'react';
@@ -46,6 +36,12 @@ import PlanImportRunController from '@/actions/App/Http/Controllers/PlanImportRu
 import PlanImportTabsController from '@/actions/App/Http/Controllers/PlanImportTabsController';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
+import LocalDateTime from '@/components/local-date-time';
+import PageContainer from '@/components/page-container';
+import PageHeader from '@/components/page-header';
+import ResponsiveDialog from '@/components/responsive-dialog';
+import ResponsiveTable from '@/components/responsive-table';
+import { type TranslationKey, useTranslation } from '@/hooks/use-translation';
 
 type ImportField =
     | 'weekday'
@@ -103,14 +99,25 @@ type DialogState =
     | { type: 'edit'; sheetImport: SheetImport }
     | { type: 'delete'; sheetImport: SheetImport };
 
-const columns: { field: ImportField; label: string }[] = [
-    { field: 'service', label: 'Service' },
-    { field: 'name', label: 'Event' },
-    { field: 'comment', label: 'Comment' },
-    { field: 'operator_1', label: 'Operator 1' },
-    { field: 'operator_2', label: 'Operator 2' },
-    { field: 'htl_1', label: 'HTL 1' },
-    { field: 'htl_2', label: 'HTL 2' },
+/**
+ * The columns of the imported rows. A column has either a `labelKey` of the
+ * dictionary or a plain `label` that is the same in every language (the names
+ * of the staff fields of the sheet). The labels are translated inside the
+ * component, because the translation function is a hook.
+ */
+const columns: {
+    field: ImportField;
+    labelKey?: TranslationKey;
+    label?: string;
+    maxWidth?: number;
+}[] = [
+    { field: 'service', labelKey: 'common.import-service' },
+    { field: 'name', labelKey: 'common.import-event', maxWidth: 350 },
+    { field: 'comment', labelKey: 'common.import-comment', maxWidth: 200 },
+    { field: 'operator_1', label: 'Operator 1', maxWidth: 120 },
+    { field: 'operator_2', label: 'Operator 2', maxWidth: 120 },
+    { field: 'htl_1', label: 'HTL 1', maxWidth: 120 },
+    { field: 'htl_2', label: 'HTL 2', maxWidth: 120 },
 ];
 
 function ChangedValue({
@@ -188,7 +195,7 @@ function ImportDialog({
         sheetImport === null ? store.form() : update.form(sheetImport.id);
 
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="md">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="md">
             <Form {...formProps} onSuccess={onClose}>
                 {({ errors, processing }) => (
                     <>
@@ -321,7 +328,7 @@ function ImportDialog({
                                         required
                                         error={Boolean(errors.first_row)}
                                         helperText={errors.first_row}
-                                        sx={{ minWidth: 120 }}
+                                        sx={{ minWidth: { md: 120 } }}
                                     />
                                     <TextField
                                         name="last_row"
@@ -335,7 +342,7 @@ function ImportDialog({
                                         required
                                         error={Boolean(errors.last_row)}
                                         helperText={errors.last_row}
-                                        sx={{ minWidth: 120 }}
+                                        sx={{ minWidth: { md: 120 } }}
                                     />
                                     <TextField
                                         name="year"
@@ -352,7 +359,7 @@ function ImportDialog({
                                             errors.year ??
                                             'Sheet dates have no year.'
                                         }
-                                        sx={{ minWidth: 120 }}
+                                        sx={{ minWidth: { md: 120 } }}
                                     />
                                 </Stack>
                                 <Stack
@@ -389,7 +396,7 @@ function ImportDialog({
                                             errors.cron_expression ??
                                             'Minute hour day month weekday, e.g. 0 * * * * is hourly.'
                                         }
-                                        sx={{ minWidth: 280 }}
+                                        sx={{ minWidth: { md: 280 } }}
                                     />
                                 </Stack>
                             </Stack>
@@ -407,7 +414,7 @@ function ImportDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -423,6 +430,8 @@ export default function PlanImport({
     const selected = imports.find((item) => item.id === selectedId) ?? null;
     const changedCount = rows.filter((row) => row.hasChanges).length;
 
+    const t = useTranslation().t;
+
     const run = (id: string) =>
         router.post(
             PlanImportRunController(id).url,
@@ -436,21 +445,11 @@ export default function PlanImport({
 
     return (
         <>
-            <Head title="Import plan" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                        mb: 2,
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Typography variant="h5" component="h1">
-                        Import plan from Google Sheets
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
+            <Head title={t('nav.import_plan')} />
+            <PageContainer>
+                <PageHeader
+                    title={t('nav.import_plan_full')}
+                    actions={
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
@@ -458,8 +457,8 @@ export default function PlanImport({
                         >
                             Add import
                         </Button>
-                    </Stack>
-                </Stack>
+                    }
+                />
 
                 {errors.sheet && (
                     <Alert severity="error" sx={{ mb: 2 }}>
@@ -467,188 +466,179 @@ export default function PlanImport({
                     </Alert>
                 )}
 
-                <TableContainer component={Paper} variant="outlined">
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Tab</TableCell>
-                                <TableCell>Sheet id</TableCell>
-                                <TableCell>Rows</TableCell>
-                                <TableCell>Year</TableCell>
-                                <TableCell>Schedule</TableCell>
-                                <TableCell>Last import</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {imports.map((item) => (
-                                <TableRow
-                                    key={item.id}
-                                    hover
-                                    selected={item.id === selectedId}
+                <ResponsiveTable
+                    testId="plan-imports-table"
+                    rows={imports}
+                    getRowKey={(item) => item.id}
+                    minWidth={900}
+                    isRowSelected={(item) => item.id === selectedId}
+                    emptyMessage="No imports yet. Add one to load a month from Google Sheets."
+                    columns={[
+                        {
+                            key: 'tab',
+                            header: 'Tab',
+                            render: (item) => (
+                                <>
+                                    {item.sheet_name}
+                                    {item.changedCount > 0 && (
+                                        <Chip
+                                            icon={<WarningAmberIcon />}
+                                            label={`${item.changedCount} changed`}
+                                            color="warning"
+                                            size="small"
+                                            sx={{ ml: 1 }}
+                                        />
+                                    )}
+                                </>
+                            ),
+                        },
+                        {
+                            key: 'sheet-id',
+                            header: 'Sheet id',
+                            render: (item) => (
+                                <Box
+                                    sx={{
+                                        maxWidth: { sm: 160 },
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                    }}
                                 >
-                                    <TableCell>
-                                        {item.sheet_name}
-                                        {item.changedCount > 0 && (
-                                            <Chip
-                                                icon={<WarningAmberIcon />}
-                                                label={`${item.changedCount} changed`}
-                                                color="warning"
-                                                size="small"
-                                                sx={{ ml: 1 }}
-                                            />
-                                        )}
-                                    </TableCell>
-                                    <TableCell
-                                        sx={{
-                                            maxWidth: 160,
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                        }}
+                                    {item.spreadsheet_id}
+                                </Box>
+                            ),
+                        },
+                        {
+                            key: 'rows',
+                            header: 'Rows',
+                            noWrap: true,
+                            render: (item) =>
+                                `${item.first_row}–${item.last_row}`,
+                        },
+                        {
+                            key: 'year',
+                            header: 'Year',
+                            render: (item) => item.year,
+                        },
+                        {
+                            key: 'schedule',
+                            header: 'Schedule',
+                            noWrap: true,
+                            render: (item) =>
+                                item.auto_import ? (
+                                    <Chip
+                                        label={item.cron_expression}
+                                        size="small"
+                                        color="primary"
+                                        variant="outlined"
+                                    />
+                                ) : (
+                                    'Manual'
+                                ),
+                        },
+                        {
+                            key: 'last-import',
+                            header: 'Last import',
+                            render: (item) =>
+                                item.last_imported_at === null ? (
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ color: 'text.secondary' }}
                                     >
-                                        {item.spreadsheet_id}
-                                    </TableCell>
-                                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                        {item.first_row}–{item.last_row}
-                                    </TableCell>
-                                    <TableCell>{item.year}</TableCell>
-                                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                        {item.auto_import ? (
-                                            <Chip
-                                                label={item.cron_expression}
-                                                size="small"
-                                                color="primary"
-                                                variant="outlined"
+                                        Never
+                                    </Typography>
+                                ) : (
+                                    <Stack spacing={0.5}>
+                                        <Typography variant="body2">
+                                            <LocalDateTime
+                                                value={item.last_imported_at}
                                             />
-                                        ) : (
-                                            'Manual'
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {item.last_imported_at === null ? (
-                                            <Typography
-                                                variant="body2"
-                                                sx={{ color: 'text.secondary' }}
-                                            >
-                                                Never
-                                            </Typography>
-                                        ) : (
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="body2">
-                                                    {new Date(
-                                                        item.last_imported_at,
-                                                    ).toLocaleString()}
-                                                </Typography>
-                                                <Chip
-                                                    label={
-                                                        item.last_import_message ??
-                                                        item.last_import_status
-                                                    }
-                                                    color={
-                                                        item.last_import_status ===
-                                                        'failed'
-                                                            ? 'error'
-                                                            : 'success'
-                                                    }
-                                                    size="small"
-                                                    variant="outlined"
-                                                    sx={{
-                                                        alignSelf: 'flex-start',
-                                                        height: 'auto',
-                                                        '& .MuiChip-label': {
-                                                            whiteSpace:
-                                                                'normal',
-                                                        },
-                                                    }}
-                                                />
-                                            </Stack>
-                                        )}
-                                    </TableCell>
-                                    <TableCell
-                                        align="right"
-                                        sx={{ whiteSpace: 'nowrap' }}
-                                    >
-                                        <Tooltip title="Show imported rows">
-                                            <IconButton
-                                                aria-label={`Show rows of ${item.sheet_name}`}
-                                                onClick={() =>
-                                                    router.get(
-                                                        index({
-                                                            query: {
-                                                                import: item.id,
-                                                            },
-                                                        }).url,
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                            >
-                                                <VisibilityIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Run again">
-                                            <span>
-                                                <IconButton
-                                                    aria-label={`Run import of ${item.sheet_name}`}
-                                                    disabled={running !== null}
-                                                    onClick={() => run(item.id)}
-                                                >
-                                                    <PlayArrowIcon />
-                                                </IconButton>
-                                            </span>
-                                        </Tooltip>
-                                        <Tooltip title="Edit">
-                                            <IconButton
-                                                aria-label={`Edit import of ${item.sheet_name}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'edit',
-                                                        sheetImport: item,
-                                                    })
-                                                }
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Delete">
-                                            <IconButton
-                                                aria-label={`Delete import of ${item.sheet_name}`}
-                                                color="error"
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'delete',
-                                                        sheetImport: item,
-                                                    })
-                                                }
-                                            >
-                                                <DeleteIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {imports.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center">
-                                        No imports yet. Add one to load a month
-                                        from Google Sheets.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                        </Typography>
+                                        <Chip
+                                            label={
+                                                item.last_import_message ??
+                                                item.last_import_status
+                                            }
+                                            color={
+                                                item.last_import_status ===
+                                                'failed'
+                                                    ? 'error'
+                                                    : 'success'
+                                            }
+                                            size="small"
+                                            variant="outlined"
+                                            sx={{
+                                                alignSelf: 'flex-start',
+                                                height: 'auto',
+                                                '& .MuiChip-label': {
+                                                    whiteSpace: 'normal',
+                                                },
+                                            }}
+                                        />
+                                    </Stack>
+                                ),
+                        },
+                    ]}
+                    actions={[
+                        {
+                            key: 'rows',
+                            label: 'Show imported rows',
+                            ariaLabel: (item) =>
+                                `Show rows of ${item.sheet_name}`,
+                            icon: <VisibilityIcon />,
+                            onClick: (item) =>
+                                router.get(
+                                    index({ query: { import: item.id } }).url,
+                                    {},
+                                    { preserveScroll: true },
+                                ),
+                        },
+                        {
+                            key: 'run',
+                            label: 'Run again',
+                            ariaLabel: (item) =>
+                                `Run import of ${item.sheet_name}`,
+                            icon: <PlayArrowIcon />,
+                            disabledReason: () =>
+                                running !== null
+                                    ? 'An import is running'
+                                    : null,
+                            onClick: (item) => run(item.id),
+                        },
+                        {
+                            key: 'edit',
+                            label: 'Edit',
+                            ariaLabel: (item) =>
+                                `Edit import of ${item.sheet_name}`,
+                            icon: <EditIcon />,
+                            onClick: (item) =>
+                                setDialog({ type: 'edit', sheetImport: item }),
+                        },
+                        {
+                            key: 'delete',
+                            label: 'Delete',
+                            ariaLabel: (item) =>
+                                `Delete import of ${item.sheet_name}`,
+                            icon: <DeleteIcon />,
+                            color: 'error',
+                            onClick: (item) =>
+                                setDialog({
+                                    type: 'delete',
+                                    sheetImport: item,
+                                }),
+                        },
+                    ]}
+                />
 
                 {selected !== null && (
                     <>
                         <Stack
                             direction="row"
                             spacing={1}
+                            useFlexGap
                             sx={{
                                 mt: 3,
                                 mb: 1,
+                                flexWrap: 'wrap',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
                             }}
@@ -681,140 +671,87 @@ export default function PlanImport({
                             )}
                         </Stack>
 
-                        <TableContainer component={Paper} variant="outlined">
-                            <Table size="small">
-                                <TableHead>
-                                    <TableRow>
-                                        <TableCell>Row</TableCell>
-                                        <TableCell>Date</TableCell>
-                                        {columns.map((column) => (
-                                            <TableCell key={column.field}>
-                                                {column.label}
-                                            </TableCell>
-                                        ))}
-                                        <TableCell align="right">
-                                            Check
-                                        </TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {rows.map((row) => (
-                                        <TableRow
-                                            key={row.id}
-                                            hover
-                                            sx={
-                                                row.hasChanges
-                                                    ? {
-                                                          bgcolor:
-                                                              'warning.light',
-                                                      }
-                                                    : undefined
-                                            }
-                                        >
-                                            <TableCell>
-                                                {row.row_number}
-                                            </TableCell>
-                                            <TableCell
-                                                sx={{ whiteSpace: 'nowrap' }}
-                                            >
-                                                {row.date}
-                                                {row.weekday &&
-                                                    ` (${row.weekday})`}
-                                            </TableCell>
-                                            {columns.map((column) => (
-                                                <TableCell key={column.field}>
-                                                    {column.field in
-                                                    row.changed_fields ? (
-                                                        <ChangedValue
-                                                            current={
-                                                                row[
-                                                                    column.field
-                                                                ]
-                                                            }
-                                                            incoming={
-                                                                row
-                                                                    .changed_fields[
-                                                                    column.field
-                                                                ] ?? null
-                                                            }
-                                                        />
-                                                    ) : (
-                                                        (row[column.field] ??
-                                                        '—')
-                                                    )}
-                                                </TableCell>
-                                            ))}
-                                            <TableCell
-                                                align="right"
-                                                sx={{ whiteSpace: 'nowrap' }}
-                                            >
-                                                {row.hasChanges ? (
-                                                    <Stack
-                                                        direction="row"
-                                                        spacing={0.5}
-                                                        sx={{
-                                                            alignItems:
-                                                                'center',
-                                                            justifyContent:
-                                                                'flex-end',
-                                                        }}
-                                                    >
-                                                        <Chip
-                                                            icon={
-                                                                <WarningAmberIcon />
-                                                            }
-                                                            label="Changed"
-                                                            color="warning"
-                                                            size="small"
-                                                        />
-                                                        <Tooltip title="Accept the sheet values">
-                                                            <IconButton
-                                                                aria-label={`Accept changes of ${row.date}`}
-                                                                size="small"
-                                                                onClick={() =>
-                                                                    router.post(
-                                                                        accept(
-                                                                            row.id,
-                                                                        ).url,
-                                                                        {},
-                                                                        {
-                                                                            preserveScroll: true,
-                                                                        },
-                                                                    )
-                                                                }
-                                                            >
-                                                                <CheckIcon />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                    </Stack>
-                                                ) : (
-                                                    <Chip
-                                                        label="Same"
-                                                        color="success"
-                                                        size="small"
-                                                        variant="outlined"
-                                                    />
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {rows.length === 0 && (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={columns.length + 3}
-                                                align="center"
-                                            >
-                                                Nothing has been imported from
-                                                this tab yet. Run the import.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
+                        <ResponsiveTable
+                            testId="plan-import-rows-table"
+                            rows={rows}
+                            getRowKey={(row) => row.id}
+                            minWidth={1100}
+                            isRowHighlighted={(row) => row.hasChanges}
+                            emptyMessage="Nothing has been imported from this tab yet. Run the import."
+                            columns={[
+                                {
+                                    key: 'row',
+                                    header: t('common.import-row'),
+                                    render: (row) => row.row_number,
+                                },
+                                {
+                                    key: 'date',
+                                    header: t('common.import-date'),
+                                    noWrap: true,
+                                    render: (row) =>
+                                        `${row.date}${row.weekday ? ` (${row.weekday})` : ''}`,
+                                },
+                                ...columns.map((column) => ({
+                                    key: column.field,
+                                    header: column.labelKey
+                                        ? t(column.labelKey)
+                                        : column.label,
+                                    maxWidth: column.maxWidth,
+                                    render: (row: SheetRow) =>
+                                        column.field in row.changed_fields ? (
+                                            <ChangedValue
+                                                current={row[column.field]}
+                                                incoming={
+                                                    row.changed_fields[
+                                                        column.field
+                                                    ] ?? null
+                                                }
+                                            />
+                                        ) : (
+                                            (row[column.field] ?? '—')
+                                        ),
+                                })),
+                                {
+                                    key: 'check',
+                                    header: 'Check',
+                                    render: (row) =>
+                                        row.hasChanges ? (
+                                            <Chip
+                                                icon={<WarningAmberIcon />}
+                                                label="Changed"
+                                                color="warning"
+                                                size="small"
+                                            />
+                                        ) : (
+                                            <Chip
+                                                label="Same"
+                                                color="success"
+                                                size="small"
+                                                variant="outlined"
+                                            />
+                                        ),
+                                },
+                            ]}
+                            actions={[
+                                {
+                                    key: 'accept',
+                                    label: 'Accept the sheet values',
+                                    ariaLabel: (row) =>
+                                        `Accept changes of ${row.date}`,
+                                    icon: <CheckIcon />,
+                                    isHidden: (row) => !row.hasChanges,
+                                    onClick: (row) =>
+                                        router.post(
+                                            accept(row.id).url,
+                                            {},
+                                            { preserveScroll: true },
+                                        ),
+                                },
+                            ]}
+                        />
                     </>
                 )}
-            </Box>
+            </PageContainer>
 
             {dialog?.type === 'create' && (
                 <ImportDialog

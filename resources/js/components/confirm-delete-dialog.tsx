@@ -1,15 +1,7 @@
-import { Form } from '@inertiajs/react';
-import {
-    Alert,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    Stack,
-} from '@mui/material';
+import type { Form } from '@inertiajs/react';
 import type { ComponentProps, ReactNode } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * Asks for a confirmation and submits the delete form. With `errorField` the
@@ -28,38 +20,18 @@ export default function ConfirmDeleteDialog({
     onClose: () => void;
     children: ReactNode;
 }) {
+    const { t } = useTranslation();
+
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-            <Form {...form} onSuccess={onClose}>
-                {({ errors, processing }) => (
-                    <>
-                        <DialogTitle>{title}</DialogTitle>
-                        <DialogContent>
-                            <Stack spacing={2}>
-                                <DialogContentText>
-                                    {children}
-                                </DialogContentText>
-                                {errorField && errors[errorField] && (
-                                    <Alert severity="error">
-                                        {errors[errorField]}
-                                    </Alert>
-                                )}
-                            </Stack>
-                        </DialogContent>
-                        <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
-                            <Button
-                                type="submit"
-                                color="error"
-                                variant="contained"
-                                disabled={processing}
-                            >
-                                Delete
-                            </Button>
-                        </DialogActions>
-                    </>
-                )}
-            </Form>
-        </Dialog>
+        <ConfirmDialog
+            title={title}
+            confirmLabel={t('common.delete')}
+            confirmColor="error"
+            form={form}
+            errorField={errorField}
+            onClose={onClose}
+        >
+            {children}
+        </ConfirmDialog>
     );
 }

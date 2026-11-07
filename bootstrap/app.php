@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,7 +16,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The kernel is resolved before configuration is loaded, so the proxies are applied once the app has booted.
+        // Empty: no proxy is trusted. "*" or a comma-separated list of IPs / CIDRs: the reverse proxy in front of the app.
+        app()->booted(function () use ($middleware): void {
+            $trustedProxies = config('app.trusted_proxies');
+
+            if (is_string($trustedProxies) && $trustedProxies !== '') {
+                $middleware->trustProxies(at: $trustedProxies);
+            } else {
+                TrustProxies::flushState();
+            }
+        });
+
         $middleware->web(append: [
+            SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

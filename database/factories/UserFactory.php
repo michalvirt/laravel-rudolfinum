@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Locale;
 use App\Models\PermissionGroup;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -35,6 +36,26 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Indicate that the user uses the application in Czech (the default).
+     */
+    public function czech(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'locale' => Locale::Cs,
+        ]);
+    }
+
+    /**
+     * Indicate that the user uses the application in English.
+     */
+    public function english(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'locale' => Locale::En,
+        ]);
     }
 
     /**

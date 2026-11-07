@@ -1,5 +1,19 @@
 import { Chip, Tooltip } from '@mui/material';
-import type { PlanObject } from '@/types';
+import type { PlanCategory, PlanObject } from '@/types';
+
+/**
+ * The label may wrap, so a long text is never cut off on a narrow screen.
+ */
+export const wrappingLabelSx = {
+    height: 'auto',
+    minHeight: 24,
+    '& .MuiChip-label': {
+        display: 'block',
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        py: 0.25,
+    },
+};
 
 export default function PlanObjectChip({
     object,
@@ -20,6 +34,7 @@ export default function PlanObjectChip({
                 onClick={onClick}
                 onDelete={onDelete}
                 sx={{
+                    ...wrappingLabelSx,
                     bgcolor: background_color,
                     color: font_color,
                     '&:hover': { bgcolor: background_color, opacity: 0.9 },
@@ -30,5 +45,22 @@ export default function PlanObjectChip({
                 }}
             />
         </Tooltip>
+    );
+}
+
+/**
+ * The name of an event category in its colors, shown in the date part of a day.
+ */
+export function PlanCategoryChip({ category }: { category: PlanCategory }) {
+    return (
+        <Chip
+            label={category.label}
+            size="small"
+            sx={{
+                ...wrappingLabelSx,
+                bgcolor: category.background_color,
+                color: category.font_color,
+            }}
+        />
     );
 }

@@ -41,3 +41,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Pest browser plugin
+/tests/Browser/Screenshots
+/tests/Browser/Traces

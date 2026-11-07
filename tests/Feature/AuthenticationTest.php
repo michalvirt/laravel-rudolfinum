@@ -77,7 +77,7 @@ test('it throttles repeated failed login attempts', function () {
 test('it logs a user out', function () {
     $this->actingAs(User::factory()->create())
         ->post(route('logout'))
-        ->assertRedirect(route('home'));
+        ->assertRedirect(route('login'));
 
     $this->assertGuest();
 });
@@ -95,12 +95,16 @@ test('it shares the authenticated user and permissions with the frontend', funct
             ->where('auth.user.id', $user->id)
             ->where('auth.user.email', $user->email)
             ->where('auth.user.permission_group', 'Planners')
-            ->where('auth.user.permissions', ['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification'])
+            ->where('auth.user.permissions', ['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification', 'planAvailabilityRemoved.notification'])
             ->missing('auth.user.password')
         );
 });
 
 test('it shares no user with guests', function () {
-    $this->get(route('home'))
+    $this->get(route('login'))
         ->assertInertia(fn (Assert $page) => $page->where('auth.user', null));
+});
+
+test('it redirects guests from the home page to the login form', function () {
+    $this->get(route('home'))->assertRedirect(route('login'));
 });

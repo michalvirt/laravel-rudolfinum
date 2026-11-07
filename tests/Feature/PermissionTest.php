@@ -16,9 +16,9 @@ test('it grants access according to the permission group', function (string $gro
     'administrators view the calendar' => ['administrators', 'calendar', 200],
     'administrators view the plan calendar' => ['administrators', 'plan-calendar-view', 200],
     'planners view the plan calendar' => ['planners', 'plan-calendar-view', 200],
-    'planners cannot view the calendar' => ['planners', 'calendar', 403],
+    'planners view the calendar' => ['planners', 'calendar', 200],
     'viewers view the calendar' => ['viewers', 'calendar', 200],
-    'viewers cannot view the plan calendar' => ['viewers', 'plan-calendar-view', 403],
+    'viewers view the plan calendar' => ['viewers', 'plan-calendar-view', 200],
     'administrators manage accounts' => ['administrators', 'accounts.index', 200],
     'planners cannot manage accounts' => ['planners', 'accounts.index', 403],
     'viewers cannot manage accounts' => ['viewers', 'accounts.index', 403],
@@ -36,6 +36,14 @@ test('it grants access according to the permission group', function (string $gro
     'viewers cannot manage email notifications' => ['viewers', 'email-notifications.index', 403],
 ]);
 
+test('it denies the plan calendar to a group without the permission to view it', function () {
+    $group = PermissionGroup::factory()->create(['permissions' => [Permission::ViewCalendar]]);
+
+    $this->actingAs(User::factory()->for($group)->create())
+        ->get(route('plan-calendar-view'))
+        ->assertForbidden();
+});
+
 test('it grants nothing to a user without a permission group', function () {
     $user = User::factory()->create(['permission_group_id' => null]);
 
@@ -48,5 +56,5 @@ test('it grants nothing to a user without a permission group', function () {
 test('it lists the permission values of a user', function () {
     $user = User::factory()->for(PermissionGroup::factory()->administrators())->create();
 
-    expect($user->permissionValues())->toBe(['calendar.view', 'plan-calendar.view', 'accounts.manage', 'plan-import.manage', 'plan-calendar.edit', 'plan-categories.manage', 'email-notifications.manage', 'importGoogleSheet.notification', 'planEventChange.notification']);
+    expect($user->permissionValues())->toBe(['calendar.view', 'plan-calendar.view', 'accounts.manage', 'plan-import.manage', 'plan-calendar.edit', 'plan-categories.manage', 'email-notifications.manage', 'importGoogleSheet.notification', 'planEventChange.notification', 'planAvailabilityRemoved.notification']);
 });

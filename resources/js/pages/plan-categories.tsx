@@ -3,24 +3,13 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import {
-    Box,
     Button,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
-    IconButton,
-    Paper,
     Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     TextField,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import { useState } from 'react';
@@ -31,6 +20,11 @@ import {
 } from '@/actions/App/Http/Controllers/PlanEventCategoryController';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
+import PageContainer from '@/components/page-container';
+import PageHeader from '@/components/page-header';
+import ResponsiveDialog from '@/components/responsive-dialog';
+import ResponsiveTable from '@/components/responsive-table';
+import { useTranslation } from '@/hooks/use-translation';
 
 type Category = {
     id: string;
@@ -68,7 +62,7 @@ function CategoryDialog({
         category === null ? store.form() : update.form(category.id);
 
     return (
-        <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form {...formProps} onSuccess={onClose}>
                 {({ errors, processing }) => (
                     <>
@@ -92,7 +86,10 @@ function CategoryDialog({
                                     error={Boolean(errors.label)}
                                     helperText={errors.label}
                                 />
-                                <Stack direction="row" spacing={2}>
+                                <Stack
+                                    direction={{ xs: 'column', sm: 'row' }}
+                                    spacing={2}
+                                >
                                     <TextField
                                         name="background_color"
                                         type="color"
@@ -163,7 +160,7 @@ function CategoryDialog({
                     </>
                 )}
             </Form>
-        </Dialog>
+        </ResponsiveDialog>
     );
 }
 
@@ -172,112 +169,88 @@ export default function PlanCategories({ categories }: PlanCategoriesProps) {
 
     const closeDialog = () => setDialog(null);
 
+    const t = useTranslation().t;
+
     return (
         <>
-            <Head title="Plan categories" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                        mb: 2,
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Typography variant="h5" component="h1">
-                        Plan categories
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
+            <Head title={t('nav.plan_categories')} />
+            <PageContainer>
+                <PageHeader
+                    title={t('nav.plan_categories')}
+                    actions={
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
                             onClick={() => setDialog({ type: 'create' })}
                         >
-                            Add category
+                            {t('common.add-category')}
                         </Button>
-                    </Stack>
-                </Stack>
+                    }
+                />
 
-                <TableContainer component={Paper} variant="outlined">
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Preview</TableCell>
-                                <TableCell>Label</TableCell>
-                                <TableCell>Background</TableCell>
-                                <TableCell>Font</TableCell>
-                                <TableCell>Objects</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {categories.map((category) => (
-                                <TableRow key={category.id} hover>
-                                    <TableCell>
-                                        <Chip
-                                            label={category.label}
-                                            size="small"
-                                            sx={{
-                                                bgcolor:
-                                                    category.background_color,
-                                                color: category.font_color,
-                                            }}
-                                        />
-                                    </TableCell>
-                                    <TableCell>{category.label}</TableCell>
-                                    <TableCell>
-                                        {category.background_color}
-                                    </TableCell>
-                                    <TableCell>{category.font_color}</TableCell>
-                                    <TableCell>
-                                        {category.objectsCount}
-                                    </TableCell>
-                                    <TableCell
-                                        align="right"
-                                        sx={{ whiteSpace: 'nowrap' }}
-                                    >
-                                        <Tooltip title="Edit">
-                                            <IconButton
-                                                aria-label={`Edit ${category.label}`}
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'edit',
-                                                        category,
-                                                    })
-                                                }
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Delete">
-                                            <IconButton
-                                                aria-label={`Delete ${category.label}`}
-                                                color="error"
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: 'delete',
-                                                        category,
-                                                    })
-                                                }
-                                            >
-                                                <DeleteIcon />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {categories.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6} align="center">
-                                        No categories yet.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Box>
+                <ResponsiveTable
+                    testId="plan-categories-table"
+                    rows={categories}
+                    getRowKey={(category) => category.id}
+                    minWidth={620}
+                    emptyMessage="No categories yet."
+                    columns={[
+                        {
+                            key: 'preview',
+                            header: t('plan_categories.columns.preview'),
+                            render: (category) => (
+                                <Chip
+                                    label={category.label}
+                                    size="small"
+                                    sx={{
+                                        bgcolor: category.background_color,
+                                        color: category.font_color,
+                                    }}
+                                />
+                            ),
+                        },
+                        {
+                            key: 'label',
+                            header: t('plan_categories.columns.label'),
+                            render: (category) => category.label,
+                        },
+                        {
+                            key: 'background',
+                            header: t('plan_categories.columns.background'),
+                            render: (category) => category.background_color,
+                        },
+                        {
+                            key: 'font',
+                            header: t('plan_categories.columns.font'),
+                            render: (category) => category.font_color,
+                        },
+                        {
+                            key: 'objects',
+                            header: t('plan_categories.columns.objects'),
+                            render: (category) => category.objectsCount,
+                        },
+                    ]}
+                    actions={[
+                        {
+                            key: 'edit',
+                            label: 'Edit',
+                            ariaLabel: (category) => `Edit ${category.label}`,
+                            icon: <EditIcon />,
+                            onClick: (category) =>
+                                setDialog({ type: 'edit', category }),
+                        },
+                        {
+                            key: 'delete',
+                            label: 'Delete',
+                            ariaLabel: (category) => `Delete ${category.label}`,
+                            icon: <DeleteIcon />,
+                            color: 'error',
+                            onClick: (category) =>
+                                setDialog({ type: 'delete', category }),
+                        },
+                    ]}
+                />
+            </PageContainer>
 
             {dialog?.type === 'create' && (
                 <CategoryDialog category={null} onClose={closeDialog} />

@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ColorScheme;
+use App\Enums\Locale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -41,6 +44,14 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'color_scheme' => ($user === null ? ColorScheme::Light : $user->color_scheme)->value,
+            'active_color_scheme' => ($user === null ? ColorScheme::Light : $user->activeColorScheme())->value,
+            'locale' => app()->getLocale(),
+            'locales' => array_map(
+                fn (Locale $locale): array => ['value' => $locale->value, 'label' => $locale->label()],
+                Locale::cases(),
+            ),
+            'translations' => $this->translations(app()->getLocale()),
             'auth' => [
                 'user' => $user === null ? null : [
                     'id' => $user->id,
@@ -48,10 +59,26 @@ class HandleInertiaRequests extends Middleware
                     'surname' => $user->surname,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    'locale' => $user->locale->value,
                     'permission_group' => $user->permissionGroup?->name,
                     'permissions' => $user->permissionValues(),
                 ],
             ],
         ];
+    }
+
+    /**
+     * The dictionary of the frontend: `lang/{locale}.json`, with the missing keys taken from the fallback locale.
+     *
+     * @return array<string, string>
+     */
+    private function translations(string $locale): array
+    {
+        $loader = Lang::getLoader();
+
+        return array_replace(
+            $loader->load((string) config('app.fallback_locale'), '*', '*'),
+            $loader->load($locale, '*', '*'),
+        );
     }
 }

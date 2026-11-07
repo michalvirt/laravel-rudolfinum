@@ -1,30 +1,33 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import {
-    Box,
-    Button,
-    Checkbox,
-    Divider,
-    FormControlLabel,
-    Paper,
-    Stack,
-    Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
 import updateAvailability from '@/actions/App/Http/Controllers/PlanCalendarAvailabilityController';
 import acknowledgeChange from '@/actions/App/Http/Controllers/PlanEventChangeAcknowledgementController';
-import PlanDayRow from '@/components/plan-day-row';
+import ConfirmDialog from '@/components/confirm-dialog';
+import FlashSnackbar from '@/components/flash-snackbar';
+import PageContainer from '@/components/page-container';
+import PlanDayRow, { PlanDayList } from '@/components/plan-day-row';
+import PlanEventsFilterToggle from '@/components/plan-events-filter-toggle';
+import PlanExportMenu from '@/components/plan-export-menu';
 import PlanMonthNavigation from '@/components/plan-month-navigation';
 import PlanObjectChip from '@/components/plan-object-chip';
-import {
-    PlanEventRow,
-    PlanStaffGrid,
-    staffColumnWidth,
-} from '@/components/plan-staff-grid';
+import { PlanEventRow, PlanStaffGrid } from '@/components/plan-staff-grid';
+import ReadyToWorkCheckbox from '@/components/ready-to-work';
 import { planCalendarView } from '@/routes';
-import type { PlanDay, PlanEvent, PlanMonth, PlanStaffMember } from '@/types';
+import type {
+    PlanAssignmentField,
+    PlanDay,
+    PlanEvent,
+    PlanEventsFilter,
+    PlanMonth,
+    PlanStaffMember,
+} from '@/types';
 
-type PlanCalendarViewProps = PlanMonth & { staff: PlanStaffMember[] };
-
-const availabilityWidth = 150;
+type PlanCalendarViewProps = PlanMonth & {
+    staff: PlanStaffMember[];
+    eventsFilter: PlanEventsFilter;
+    eventsFilterFallback: boolean;
+};
 
 const setAvailability = (
     day: PlanDay,
@@ -37,6 +40,7 @@ const setAvailability = (
                 item.date === day.date
                     ? {
                           ...item,
+                          myEventNames: available ? item.myEventNames : [],
                           availableUserIds: available
                               ? [
                                     ...item.availableUserIds.filter(
@@ -58,6 +62,12 @@ const setAvailability = (
         );
 };
 
+const formatLongDate = (day: PlanDay): string => {
+    const [year, month, dayOfMonth] = day.date.split('-');
+
+    return `${day.weekday} ${dayOfMonth}.${month}.${year}`;
+};
+
 const acknowledgeEventChange = (event: PlanEvent): void => {
     router.post(acknowledgeChange(event.id).url, {}, { preserveScroll: true });
 };
@@ -72,18 +82,29 @@ const showsOriginalText = (event: PlanEvent): boolean =>
 
 export default function PlanCalendarView({
     staff,
+    eventsFilter,
+    eventsFilterFallback,
     ...calendar
 }: PlanCalendarViewProps) {
     const { user } = usePage().props.auth;
-    const isAvailabilityEditable = calendar.month > calendar.currentMonth;
+    const [dayToDeselect, setDayToDeselect] = useState<PlanDay | null>(null);
     const staffNames = new Map(
         staff.map((member) => [member.id, `${member.name} ${member.surname}`]),
     );
 
+    const staffNameOf = (
+        event: PlanEvent,
+        field: PlanAssignmentField,
+    ): string | undefined => {
+        const userId = event.assignments[field];
+
+        return userId === null ? undefined : staffNames.get(userId);
+    };
+
     return (
         <>
             <Head title="Plan calendar view" />
-            <Box sx={{ maxWidth: 1600, mx: 'auto', p: 2 }}>
+            <PageContainer>
                 <PlanMonthNavigation
                     calendar={calendar}
                     hrefFor={(month) =>
@@ -91,96 +112,102 @@ export default function PlanCalendarView({
                             month ? { query: { month } } : undefined,
                         ).url
                     }
+                    actions={
+                        <>
+                            <PlanEventsFilterToggle value={eventsFilter} />
+                            <PlanExportMenu month={calendar.month} />
+                        </>
+                    }
                 />
 
-                <Paper variant="outlined" component="ol" sx={{ m: 0, p: 0 }}>
+                {eventsFilter === 'mine' && eventsFilterFallback && (
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                        You have no events in this month. Showing all events.
+                    </Alert>
+                )}
+
+                <PlanDayList>
                     {calendar.days.map((day) => (
                         <PlanDayRow
                             key={day.date}
                             day={day}
+                            showCategories={false}
                             highlighted={day.events.some(
                                 (event) => event.awaitsChangeAcknowledgement,
                             )}
-                        >
-                            <Box sx={{ display: 'flex', columnGap: 2 }}>
-                                {user && (
-                                    <FormControlLabel
-                                        sx={{
-                                            flex: `0 0 ${availabilityWidth}px`,
-                                            m: 0,
-                                            alignSelf: 'flex-start',
-                                            color: 'inherit',
-                                        }}
-                                        control={
-                                            <Checkbox
-                                                size="small"
-                                                color="success"
-                                                disabled={
-                                                    !isAvailabilityEditable
-                                                }
-                                                checked={day.availableUserIds.includes(
+                            dateAction={
+                                user && (
+                                    <ReadyToWorkCheckbox
+                                        disabled={day.date < calendar.today}
+                                        checked={day.availableUserIds.includes(
+                                            user.id,
+                                        )}
+                                        onChange={(checked) => {
+                                            if (checked) {
+                                                setAvailability(
+                                                    day,
                                                     user.id,
-                                                )}
-                                                onChange={(changeEvent) =>
-                                                    setAvailability(
-                                                        day,
-                                                        user.id,
-                                                        changeEvent.target
-                                                            .checked,
-                                                    )
-                                                }
-                                            />
-                                        }
-                                        label="Ready to work"
-                                        slotProps={{
-                                            typography: { variant: 'body2' },
+                                                    true,
+                                                );
+                                            } else {
+                                                setDayToDeselect(day);
+                                            }
                                         }}
                                     />
-                                )}
+                                )
+                            }
+                        >
+                            {day.events.length > 0 && (
                                 <Stack
-                                    spacing={1}
+                                    spacing={1.5}
                                     divider={<Divider flexItem />}
-                                    sx={{ flex: 1, minWidth: 0 }}
                                 >
                                     {day.events.map((event) => (
                                         <PlanEventRow
                                             key={event.id}
-                                            staffWidth={staffColumnWidth}
                                             staff={
                                                 calendar.staffVisible ? (
                                                     <PlanStaffGrid
                                                         showRowLabels
+                                                        showFieldLabels
                                                         showEngineers={hasEngineers(
                                                             event,
                                                         )}
+                                                        isFieldEmpty={(field) =>
+                                                            staffNameOf(
+                                                                event,
+                                                                field,
+                                                            ) === undefined
+                                                        }
                                                         renderField={(
                                                             field,
                                                             label,
                                                         ) => {
-                                                            const userId =
-                                                                event
-                                                                    .assignments[
-                                                                    field
-                                                                ];
                                                             const name =
-                                                                userId === null
-                                                                    ? undefined
-                                                                    : staffNames.get(
-                                                                          userId,
-                                                                      );
+                                                                staffNameOf(
+                                                                    event,
+                                                                    field,
+                                                                );
 
                                                             return (
                                                                 <Typography
                                                                     variant="body2"
-                                                                    noWrap
                                                                     title={
                                                                         name
                                                                             ? `${label}: ${name}`
                                                                             : undefined
                                                                     }
+                                                                    sx={{
+                                                                        overflowWrap:
+                                                                            'anywhere',
+                                                                    }}
                                                                 >
                                                                     {name ??
-                                                                        '\u00a0'}
+                                                                        (field.endsWith(
+                                                                            '_1',
+                                                                        )
+                                                                            ? '-'
+                                                                            : '\u00a0')}
                                                                 </Typography>
                                                             );
                                                         }}
@@ -190,7 +217,13 @@ export default function PlanCalendarView({
                                         >
                                             <Stack spacing={0.5}>
                                                 {showsOriginalText(event) && (
-                                                    <Typography variant="body2">
+                                                    <Typography
+                                                        variant="body2"
+                                                        sx={{
+                                                            overflowWrap:
+                                                                'anywhere',
+                                                        }}
+                                                    >
                                                         {event.name}
                                                     </Typography>
                                                 )}
@@ -214,12 +247,12 @@ export default function PlanCalendarView({
                                                 {event.objects.length > 0 && (
                                                     <Stack
                                                         direction="row"
-                                                        spacing={0.5}
+                                                        useFlexGap
                                                         sx={{
                                                             alignItems:
                                                                 'center',
                                                             flexWrap: 'wrap',
-                                                            rowGap: 0.5,
+                                                            gap: 0.5,
                                                         }}
                                                     >
                                                         {event.objects.map(
@@ -240,11 +273,68 @@ export default function PlanCalendarView({
                                         </PlanEventRow>
                                     ))}
                                 </Stack>
-                            </Box>
+                            )}
                         </PlanDayRow>
                     ))}
-                </Paper>
-            </Box>
+                </PlanDayList>
+            </PageContainer>
+            {user && dayToDeselect && (
+                <ConfirmDialog
+                    title={`Remove availability on ${formatLongDate(dayToDeselect)}?`}
+                    confirmLabel="Confirm"
+                    largeButtons
+                    onConfirm={() => {
+                        setAvailability(dayToDeselect, user.id, false);
+                        setDayToDeselect(null);
+                    }}
+                    onClose={() => setDayToDeselect(null)}
+                >
+                    <Stack spacing={1.5} data-testid="deselect-dialog-content">
+                        <Typography variant="body1">
+                            You will no longer be marked as ready to work on{' '}
+                            {formatLongDate(dayToDeselect)}.
+                        </Typography>
+                        {dayToDeselect.myEventNames.length > 0 && (
+                            <>
+                                <Typography variant="body1">
+                                    You are assigned to{' '}
+                                    {dayToDeselect.myEventNames.length === 1
+                                        ? 'this event'
+                                        : 'these events'}{' '}
+                                    on that day:
+                                </Typography>
+                                <Box
+                                    component="ul"
+                                    sx={{
+                                        m: 0,
+                                        pl: 3,
+                                        overflowWrap: 'anywhere',
+                                    }}
+                                >
+                                    {dayToDeselect.myEventNames.map(
+                                        (name, index) => (
+                                            <li key={index}>
+                                                {name?.trim()
+                                                    ? name
+                                                    : 'Event without a name'}
+                                            </li>
+                                        ),
+                                    )}
+                                </Box>
+                                <Typography variant="body1">
+                                    You will be removed from{' '}
+                                    {dayToDeselect.myEventNames.length === 1
+                                        ? 'it'
+                                        : 'them'}{' '}
+                                    and the planners and administrators will be
+                                    notified.
+                                </Typography>
+                            </>
+                        )}
+                    </Stack>
+                </ConfirmDialog>
+            )}
+            <FlashSnackbar autoHideDuration={6000} />
         </>
     );
 }

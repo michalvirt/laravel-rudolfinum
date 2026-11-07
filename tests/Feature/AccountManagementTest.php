@@ -90,6 +90,7 @@ test('it lists the notification permissions of accounts and groups', function ()
             ->where('notificationPermissions', [
                 ['value' => 'importGoogleSheet.notification', 'label' => 'Google Sheet import notification'],
                 ['value' => 'planEventChange.notification', 'label' => 'Plan event change notification'],
+                ['value' => 'planAvailabilityRemoved.notification', 'label' => 'Plan availability removed notification'],
             ])
         );
 });

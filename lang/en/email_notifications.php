@@ -31,6 +31,14 @@ return [
         ],
     ],
 
+    'plan_availability_removed' => [
+        'removed' => [
+            'subject' => ':operator removed the availability on :date',
+            'body' => ":operator is not ready to work on :date any more and was removed from the following events:\n\n"
+                .':events',
+        ],
+    ],
+
     'import_google_sheet' => [
         'success' => [
             'subject' => 'Google Sheet import of :sheet finished',

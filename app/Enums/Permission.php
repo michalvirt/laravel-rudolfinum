@@ -13,6 +13,7 @@ enum Permission: string
     case ManageEmailNotifications = 'email-notifications.manage';
     case ReceiveImportGoogleSheetNotification = 'importGoogleSheet.notification';
     case ReceivePlanEventChangeNotification = 'planEventChange.notification';
+    case ReceivePlanAvailabilityRemovedNotification = 'planAvailabilityRemoved.notification';
 
     /**
      * Determine whether the permission only makes the user receive a notification (its value ends with `.notification`).
@@ -40,6 +41,7 @@ enum Permission: string
         return match ($this) {
             self::ReceiveImportGoogleSheetNotification => 'Google Sheet import notification',
             self::ReceivePlanEventChangeNotification => 'Plan event change notification',
+            self::ReceivePlanAvailabilityRemovedNotification => 'Plan availability removed notification',
             default => $this->value,
         };
     }

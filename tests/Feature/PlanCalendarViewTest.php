@@ -35,9 +35,22 @@ test('it lists the days of the requested month', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('month', '2028-02')
             ->has('days', 29)
-            ->where('days.0.weekday', 'Tuesday')
+            ->where('days.0.weekday', 'úterý')
         );
 });
+
+test('it names the weekdays and the month in the language of the user', function (string $locale, string $weekday, string $monthLabel) {
+    auth()->user()->update(['locale' => $locale]);
+
+    $this->get(route('plan-calendar-view', ['month' => '2028-02']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('days.0.weekday', $weekday)
+            ->where('monthLabel', $monthLabel)
+        );
+})->with([
+    'Czech' => ['cs', 'úterý', 'únor 2028'],
+    'English' => ['en', 'Tuesday', 'February 2028'],
+]);
 
 test('it navigates across year boundaries', function () {
     $this->get(route('plan-calendar-view', ['month' => '2026-12']))

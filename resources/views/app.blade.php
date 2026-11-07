@@ -1,8 +1,16 @@
+@php
+    $colorScheme = $page['props']['active_color_scheme'] ?? 'light';
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if ($colorScheme !== 'system') data-mui-color-scheme="{{ $colorScheme }}" style="color-scheme: {{ $colorScheme }}"@endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        @if ($colorScheme === 'system')
+            <script>
+                document.documentElement.setAttribute('data-mui-color-scheme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            </script>
+        @endif
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">

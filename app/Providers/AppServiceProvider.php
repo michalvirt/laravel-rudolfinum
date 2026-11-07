@@ -31,19 +31,6 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register a gate for every permission, named after the permission value.
-     */
-    protected function configurePermissions(): void
-    {
-        foreach (Permission::cases() as $permission) {
-            Gate::define(
-                $permission->value,
-                fn (User $user): bool => $user->hasPermission($permission),
-            );
-        }
-    }
-
-    /**
      * Configure default behaviors for production-ready applications.
      */
     protected function configureDefaults(): void
@@ -55,13 +42,26 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
+            ? Password::min(8)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
-                ->symbols()
-                ->uncompromised()
+            // ->symbols()
+            // ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Register a gate for every permission, named after the permission value.
+     */
+    protected function configurePermissions(): void
+    {
+        foreach (Permission::cases() as $permission) {
+            Gate::define(
+                $permission->value,
+                fn (User $user): bool => $user->hasPermission($permission),
+            );
+        }
     }
 }

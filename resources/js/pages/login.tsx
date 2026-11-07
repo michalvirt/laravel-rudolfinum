@@ -10,14 +10,23 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
+import { phoneLandscapeQuery } from '@/hooks/use-drawer-layout';
 import { store } from '@/actions/App/Http/Controllers/AuthenticatedSessionController';
 
 export default function Login() {
     return (
         <>
             <Head title="Log in" />
-            <Box sx={{ maxWidth: 420, mx: 'auto', p: 2, pt: 8 }}>
-                <Paper sx={{ p: 3 }}>
+            <Box
+                sx={{
+                    maxWidth: 420,
+                    mx: 'auto',
+                    p: 2,
+                    pt: { xs: 2, sm: 8 },
+                    [`@media ${phoneLandscapeQuery}`]: { pt: 2 },
+                }}
+            >
+                <Paper sx={{ p: { xs: 2, sm: 3 } }}>
                     <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
                         Log in
                     </Typography>
