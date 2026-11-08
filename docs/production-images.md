@@ -113,4 +113,4 @@ After a new build, recreate the containers so the one-shot migration container r
 docker compose --env-file .env.production -f compose.production.yaml up -d --build --force-recreate
 ```
 
-The site is published on `HTTP_PORT` from `.env.production`, or port 80 when that variable is unset. The health URL is `/up`.
+The site is published on `HTTP_PORT` from `.env.production`, or port 8080 when that variable is unset. Nginx inside the container listens on 8080. The health URL is `/up`.

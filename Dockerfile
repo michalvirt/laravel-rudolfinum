@@ -160,7 +160,7 @@ ENV APP_ENV=production \
     RUN_SCHEDULER=1 \
     RUN_SEED=0
 
-EXPOSE 80
+EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 CMD ["healthcheck"]
 

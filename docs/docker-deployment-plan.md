@@ -78,7 +78,7 @@ Multi-stage build.
     - Packages: `nginx`, `supervisor`, `su-exec`. PHP extensions: `bcmath`, `gd`, `intl`, `opcache`, `pcntl`, `pdo_mysql`, `zip`.
     - Copies only the built application from `assets`: `app`, `bootstrap`, `config`, `database`, `lang`, `public` (including `public/build`), `resources/views`, `routes`, `vendor`. No tests, no `node_modules`, no sources of the frontend.
     - Creates `storage/*` and `bootstrap/cache` with correct ownership (`www-data`).
-    - `EXPOSE 80`, `ENTRYPOINT ["entrypoint"]`, `HEALTHCHECK`.
+    - `EXPOSE 8080`, `ENTRYPOINT ["entrypoint"]`, `HEALTHCHECK`.
 
 - Build arguments: `PHP_VERSION`, `NODE_VERSION`, `VITE_APP_NAME`, and `COMPOSER_DEV` (`true` also installs the require-dev packages, needed only for `RUN_SEED=1` because the seeders use the Faker based factories; the entrypoint stops with a clear message when `RUN_SEED=1` is used without it).
 
@@ -195,7 +195,7 @@ Feature tests use `RefreshDatabase` and the `permission_groups.name` column is u
 - **`app`**
     - `build: .`, explicit `environment:` list filled from `.env.production` (passed with `--env-file .env.production`, because the project `.env` is the local development file), `DB_CONNECTION=mariadb`, `DB_HOST=database`.
     - `depends_on: database (service_healthy)`.
-    - Port `${HTTP_PORT:-8080}:80`.
+    - Port `${HTTP_PORT:-8080}:8080`.
     - Volume for `storage/` (uploads, logs, cache) so it persists.
     - `init: true`, `restart: unless-stopped`, log rotation.
 
@@ -217,7 +217,7 @@ See section 5.
 
 ## 9a. Reverse proxy (Nginx Proxy Manager) and `TRUSTED_PROXIES`
 
-- NPM terminates TLS with Let's Encrypt and forwards to the `app` container on port `8080` (host port `${HTTP_PORT:-8080}` mapped to container port 80).
+- NPM terminates TLS with Let's Encrypt and forwards to the `app` container on port `8080` (host port `${HTTP_PORT:-8080}` mapped to container port 8080).
 - NPM sends `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`. Laravel only honors them for trusted proxies.
 - `TRUSTED_PROXIES` is a container environment variable. It is read from the real process environment in `bootstrap/app.php`, and no `.env` file exists inside the image (`.dockerignore` excludes it). It can be set any way the container gets its environment:
     - `compose.yaml`: `environment: TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}`, which takes the value from the shell or from `.env.production` and is empty when unset.
