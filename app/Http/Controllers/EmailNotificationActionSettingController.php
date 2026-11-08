@@ -18,7 +18,7 @@ class EmailNotificationActionSettingController extends Controller
     ): RedirectResponse {
         $emailNotificationActionSetting->update($request->validated());
 
-        Inertia::flash('success', "Settings of {$emailNotificationActionSetting->label} were saved.");
+        Inertia::flash('success', __('flash.notification_settings.saved', ['label' => $emailNotificationActionSetting->label]));
 
         return back();
     }

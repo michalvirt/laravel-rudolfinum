@@ -35,6 +35,7 @@ test('it redirects guests to the login form', function () {
     $this->put(route('accounts.update', $account), validAccountPayload())->assertRedirect(route('login'));
     $this->delete(route('accounts.destroy', $account))->assertRedirect(route('login'));
     $this->put(route('accounts.password.update', $account), validAccountPayload())->assertRedirect(route('login'));
+    $this->put(route('accounts.status.update', $account), ['is_enabled' => false])->assertRedirect(route('login'));
 });
 
 test('it forbids every account action without the manage accounts permission', function (string $group) {
@@ -48,6 +49,7 @@ test('it forbids every account action without the manage accounts permission', f
     $this->put(route('accounts.update', $account), validAccountPayload())->assertForbidden();
     $this->delete(route('accounts.destroy', $account))->assertForbidden();
     $this->put(route('accounts.password.update', $account), validAccountPayload())->assertForbidden();
+    $this->put(route('accounts.status.update', $account), ['is_enabled' => false])->assertForbidden();
 
     expect(User::count())->toBe(3);
 })->with(['planners', 'viewers']);
@@ -64,8 +66,10 @@ test('it lists accounts and assignable permission groups', function () {
             ->has('accounts', 2)
             ->where('accounts.0.id', $account->id)
             ->where('accounts.0.permission_group', 'Planners')
+            ->where('accounts.0.is_enabled', true)
             ->where('accounts.0.isCurrentUser', false)
             ->where('accounts.1.id', $this->administrator->id)
+            ->where('accounts.1.is_enabled', true)
             ->where('accounts.1.isCurrentUser', true)
             ->missing('accounts.0.password')
             ->has('permissionGroups', 2)
@@ -88,9 +92,9 @@ test('it lists the notification permissions of accounts and groups', function ()
             ->where('accounts.0.notification_permissions', ['importGoogleSheet.notification'])
             ->where('permissionGroups.1.notification_permissions', ['importGoogleSheet.notification'])
             ->where('notificationPermissions', [
-                ['value' => 'importGoogleSheet.notification', 'label' => 'Google Sheet import notification'],
-                ['value' => 'planEventChange.notification', 'label' => 'Plan event change notification'],
-                ['value' => 'planAvailabilityRemoved.notification', 'label' => 'Plan availability removed notification'],
+                ['value' => 'importGoogleSheet.notification', 'label' => 'Notifikace importu z Google Sheet'],
+                ['value' => 'planEventChange.notification', 'label' => 'Notifikace změny události v plánu'],
+                ['value' => 'planAvailabilityRemoved.notification', 'label' => 'Notifikace zrušení dostupnosti'],
             ])
         );
 });
@@ -155,6 +159,7 @@ test('it creates an account', function () {
         ->and($account->surname)->toBe('Nováková')
         ->and($account->phone)->toBe('+420 123 456 789')
         ->and($account->permission_group_id)->toBe($planners->id)
+        ->and($account->is_enabled)->toBeTrue()
         ->and(Hash::check('new-password', $account->password))->toBeTrue();
 });
 
@@ -228,13 +233,24 @@ test('it rejects an update that uses the email address of another account', func
 });
 
 test('it deletes an account', function () {
-    $account = User::factory()->create();
+    $account = User::factory()->disabled()->create();
 
     $this->actingAs($this->administrator)
         ->delete(route('accounts.destroy', $account))
         ->assertRedirect();
 
     $this->assertModelMissing($account);
+});
+
+test('it does not delete an enabled account', function () {
+    $account = User::factory()->create();
+
+    $this->actingAs($this->administrator)
+        ->delete(route('accounts.destroy', $account))
+        ->assertForbidden();
+
+    $this->assertModelExists($account);
+    expect($account->refresh()->is_enabled)->toBeTrue();
 });
 
 test('it does not let an administrator delete their own account', function () {
@@ -285,6 +301,80 @@ test('it signs the account out of its sessions when its password is reset', func
 
     expect(DB::table('sessions')->where('id', 'account-session')->exists())->toBeFalse()
         ->and(DB::table('sessions')->where('id', 'other-session')->exists())->toBeTrue();
+});
+
+test('it disables an account and signs that account out of its sessions', function () {
+    config(['session.driver' => 'database']);
+
+    $account = User::factory()->create();
+    $rememberToken = $account->remember_token;
+
+    DB::table('sessions')->insert([
+        ['id' => 'account-session', 'user_id' => $account->id, 'payload' => '', 'last_activity' => time()],
+        ['id' => 'other-session', 'user_id' => $this->administrator->id, 'payload' => '', 'last_activity' => time()],
+    ]);
+
+    $this->actingAs($this->administrator)
+        ->put(route('accounts.status.update', $account), ['is_enabled' => false])
+        ->assertRedirect();
+
+    $account->refresh();
+
+    expect($account->is_enabled)->toBeFalse()
+        ->and($account->remember_token)->not->toBe($rememberToken);
+
+    expect(DB::table('sessions')->where('id', 'account-session')->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('id', 'other-session')->exists())->toBeTrue();
+});
+
+test('it enables a disabled account', function () {
+    $account = User::factory()->disabled()->create();
+    $rememberToken = $account->remember_token;
+
+    $this->actingAs($this->administrator)
+        ->put(route('accounts.status.update', $account), ['is_enabled' => true])
+        ->assertRedirect();
+
+    $account->refresh();
+
+    expect($account->is_enabled)->toBeTrue()
+        ->and($account->remember_token)->toBe($rememberToken);
+});
+
+test('it does not let an administrator disable their own account', function () {
+    $rememberToken = $this->administrator->remember_token;
+
+    $this->actingAs($this->administrator)
+        ->put(route('accounts.status.update', $this->administrator), ['is_enabled' => false])
+        ->assertForbidden();
+
+    $this->administrator->refresh();
+
+    expect($this->administrator->is_enabled)->toBeTrue()
+        ->and($this->administrator->remember_token)->toBe($rememberToken);
+});
+
+test('it rejects a missing or invalid account status', function (array $payload, string $message) {
+    $account = User::factory()->create();
+
+    $this->actingAs($this->administrator)
+        ->put(route('accounts.status.update', $account), $payload)
+        ->assertSessionHasErrors(['is_enabled' => $message]);
+
+    expect($account->refresh()->is_enabled)->toBeTrue();
+})->with([
+    'missing status' => [[], 'Pole zapnuto je povinné.'],
+    'status that is not a boolean' => [['is_enabled' => 'maybe'], 'Pole zapnuto musí být pravda nebo nepravda.'],
+]);
+
+test('it signs out a disabled account on the next request', function () {
+    $account = User::factory()->disabled()->create();
+
+    $this->actingAs($account)
+        ->get(route('home'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
 });
 
 test('it validates a password reset', function (array $payload) {

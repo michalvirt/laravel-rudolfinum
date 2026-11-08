@@ -35,6 +35,7 @@ class AccountController extends Controller
                     'permission_group_id' => $account->permission_group_id,
                     'permission_group' => $account->permissionGroup?->name,
                     'notification_permissions' => $this->notificationPermissionValues($account->permissions),
+                    'is_enabled' => $account->is_enabled,
                     'isCurrentUser' => $account->is($request->user()),
                 ])
                 ->all(),
@@ -60,7 +61,7 @@ class AccountController extends Controller
     {
         $account = User::create($request->validated());
 
-        Inertia::flash('success', "Account {$account->fullName()} was created.");
+        Inertia::flash('success', __('flash.account.created', ['name' => $account->fullName()]));
 
         return back();
     }
@@ -72,21 +73,22 @@ class AccountController extends Controller
     {
         $account->update($request->validated());
 
-        Inertia::flash('success', "Account {$account->fullName()} was updated.");
+        Inertia::flash('success', __('flash.account.updated', ['name' => $account->fullName()]));
 
         return back();
     }
 
     /**
-     * Delete an account. Administrators cannot delete their own account.
+     * Delete an account. An enabled account cannot be deleted, and neither can the current user's account.
      */
     public function destroy(Request $request, User $account): RedirectResponse
     {
-        abort_if($account->is($request->user()), 403, 'You cannot delete your own account.');
+        abort_if($account->is($request->user()), 403, __('flash.account.cannot_delete_self'));
+        abort_if($account->is_enabled, 403, __('flash.account.cannot_delete_enabled'));
 
         $account->delete();
 
-        Inertia::flash('success', "Account {$account->fullName()} was deleted.");
+        Inertia::flash('success', __('flash.account.deleted', ['name' => $account->fullName()]));
 
         return back();
     }

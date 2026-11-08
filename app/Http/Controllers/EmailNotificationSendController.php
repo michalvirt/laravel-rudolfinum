@@ -15,15 +15,18 @@ class EmailNotificationSendController extends Controller
     public function one(EmailNotificationLog $emailNotificationLog, EmailNotifier $notifier): RedirectResponse
     {
         if ($emailNotificationLog->is_sent) {
-            Inertia::flash('warning', "Notification for {$emailNotificationLog->receiver_email} was already sent.");
+            Inertia::flash('warning', __('flash.notification.already_sent', ['email' => $emailNotificationLog->receiver_email]));
 
             return back();
         }
 
         if ($notifier->send($emailNotificationLog)) {
-            Inertia::flash('success', "Notification for {$emailNotificationLog->receiver_email} was sent.");
+            Inertia::flash('success', __('flash.notification.sent', ['email' => $emailNotificationLog->receiver_email]));
         } else {
-            Inertia::flash('warning', "Notification for {$emailNotificationLog->receiver_email} could not be sent: {$emailNotificationLog->error_message}");
+            Inertia::flash('warning', __('flash.notification.send_failed', [
+                'email' => $emailNotificationLog->receiver_email,
+                'error' => $emailNotificationLog->error_message,
+            ]));
         }
 
         return back();
@@ -34,7 +37,9 @@ class EmailNotificationSendController extends Controller
      */
     public function pending(EmailNotifier $notifier): RedirectResponse
     {
-        Inertia::flash('success', "Sent {$notifier->sendPending()} waiting notifications.");
+        $sent = $notifier->sendPending();
+
+        Inertia::flash('success', trans_choice('flash.notification.send_pending', $sent, ['count' => $sent]));
 
         return back();
     }
@@ -44,7 +49,9 @@ class EmailNotificationSendController extends Controller
      */
     public function failed(EmailNotifier $notifier): RedirectResponse
     {
-        Inertia::flash('success', "Sent {$notifier->resendFailed()} failed notifications again.");
+        $sent = $notifier->resendFailed();
+
+        Inertia::flash('success', trans_choice('flash.notification.resend_failed', $sent, ['count' => $sent]));
 
         return back();
     }

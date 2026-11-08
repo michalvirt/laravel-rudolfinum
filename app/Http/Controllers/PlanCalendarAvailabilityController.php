@@ -23,7 +23,7 @@ class PlanCalendarAvailabilityController extends Controller
         if ($request->boolean('available')) {
             $availability->select($user, $date);
         } elseif ($availability->deselect($user, $date) !== []) {
-            Inertia::flash('success', 'You were removed from the day and the planners were notified.');
+            Inertia::flash('success', __('flash.availability.removed'));
         }
 
         return back();

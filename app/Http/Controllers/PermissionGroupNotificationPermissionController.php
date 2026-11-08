@@ -25,7 +25,7 @@ class PermissionGroupNotificationPermissionController extends Controller
             'permissions' => [...$otherPermissions, ...$request->permissions()],
         ]);
 
-        Inertia::flash('success', "Notification permissions of group {$permissionGroup->name} were saved.");
+        Inertia::flash('success', __('flash.group_notifications.saved', ['name' => $permissionGroup->name]));
 
         return back();
     }

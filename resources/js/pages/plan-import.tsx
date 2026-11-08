@@ -151,6 +151,7 @@ function ImportDialog({
     defaults: Defaults;
     onClose: () => void;
 }) {
+    const t = useTranslation().t;
     const http = useHttp<
         { api_key: string; spreadsheet_id: string; import_id: string },
         { sheet_names: string[] }
@@ -201,8 +202,10 @@ function ImportDialog({
                     <>
                         <DialogTitle>
                             {sheetImport === null
-                                ? 'Add import'
-                                : `Edit import of ${sheetImport.sheet_name}`}
+                                ? t('import.add')
+                                : t('import.edit_of', {
+                                      name: sheetImport.sheet_name,
+                                  })}
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
@@ -219,7 +222,7 @@ function ImportDialog({
                                     <TextField
                                         name="api_key"
                                         type="password"
-                                        label="Google API key"
+                                        label={t('import.api_key')}
                                         value={http.data.api_key}
                                         onChange={(event) =>
                                             http.setData(
@@ -239,13 +242,13 @@ function ImportDialog({
                                             errors.api_key ??
                                             http.errors.api_key ??
                                             (hasSavedKey
-                                                ? 'Leave empty to use the saved key.'
+                                                ? t('import.api_key_help')
                                                 : undefined)
                                         }
                                     />
                                     <TextField
                                         name="spreadsheet_id"
-                                        label="Sheet id"
+                                        label={t('import.sheet_id')}
                                         value={http.data.spreadsheet_id}
                                         onChange={(event) =>
                                             http.setData(
@@ -264,7 +267,7 @@ function ImportDialog({
                                         helperText={
                                             errors.spreadsheet_id ??
                                             http.errors.spreadsheet_id ??
-                                            'The id or the whole URL of the spreadsheet.'
+                                            t('import.sheet_id_help')
                                         }
                                     />
                                     <Button
@@ -276,7 +279,7 @@ function ImportDialog({
                                             whiteSpace: 'nowrap',
                                         }}
                                     >
-                                        Load tabs
+                                        {t('import.load_tabs')}
                                     </Button>
                                 </Stack>
                                 <Stack
@@ -287,7 +290,7 @@ function ImportDialog({
                                     <TextField
                                         select
                                         name="sheet_name"
-                                        label="Month tab"
+                                        label={t('import.month_tab')}
                                         value={sheetName}
                                         onChange={(event) =>
                                             selectSheet(event.target.value)
@@ -299,7 +302,7 @@ function ImportDialog({
                                         helperText={
                                             errors.sheet_name ??
                                             (tabs.length === 0
-                                                ? 'Load the tabs first.'
+                                                ? t('import.load_tabs_first')
                                                 : undefined)
                                         }
                                         slotProps={{
@@ -308,7 +311,7 @@ function ImportDialog({
                                         }}
                                     >
                                         <option value="" disabled>
-                                            Select a tab
+                                            {t('import.select_tab')}
                                         </option>
                                         {tabs.map((name) => (
                                             <option key={name} value={name}>
@@ -319,7 +322,7 @@ function ImportDialog({
                                     <TextField
                                         name="first_row"
                                         type="number"
-                                        label="Rows from"
+                                        label={t('import.rows_from')}
                                         defaultValue={
                                             sheetImport?.first_row ??
                                             defaults.first_row
@@ -333,7 +336,7 @@ function ImportDialog({
                                     <TextField
                                         name="last_row"
                                         type="number"
-                                        label="Rows to"
+                                        label={t('import.rows_to')}
                                         defaultValue={
                                             sheetImport?.last_row ??
                                             defaults.last_row
@@ -347,7 +350,7 @@ function ImportDialog({
                                     <TextField
                                         name="year"
                                         type="number"
-                                        label="Year"
+                                        label={t('import.year')}
                                         value={year}
                                         onChange={(event) =>
                                             setYear(event.target.value)
@@ -356,8 +359,7 @@ function ImportDialog({
                                         required
                                         error={Boolean(errors.year)}
                                         helperText={
-                                            errors.year ??
-                                            'Sheet dates have no year.'
+                                            errors.year ?? t('import.year_help')
                                         }
                                         sx={{ minWidth: { md: 120 } }}
                                     />
@@ -378,12 +380,12 @@ function ImportDialog({
                                                 }
                                             />
                                         }
-                                        label="Import automatically (cron)"
+                                        label={t('import.automatic')}
                                         sx={{ flexShrink: 0, minHeight: 40 }}
                                     />
                                     <TextField
                                         name="cron_expression"
-                                        label="Cron expression"
+                                        label={t('import.cron')}
                                         defaultValue={
                                             sheetImport?.cron_expression ??
                                             defaults.cron_expression
@@ -394,7 +396,7 @@ function ImportDialog({
                                         error={Boolean(errors.cron_expression)}
                                         helperText={
                                             errors.cron_expression ??
-                                            'Minute hour day month weekday, e.g. 0 * * * * is hourly.'
+                                            t('import.cron_help')
                                         }
                                         sx={{ minWidth: { md: 280 } }}
                                     />
@@ -402,13 +404,17 @@ function ImportDialog({
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                {sheetImport === null ? 'Create' : 'Save'}
+                                {sheetImport === null
+                                    ? t('common.create')
+                                    : t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -455,7 +461,7 @@ export default function PlanImport({
                             startIcon={<AddIcon />}
                             onClick={() => setDialog({ type: 'create' })}
                         >
-                            Add import
+                            {t('import.add')}
                         </Button>
                     }
                 />
@@ -472,18 +478,20 @@ export default function PlanImport({
                     getRowKey={(item) => item.id}
                     minWidth={900}
                     isRowSelected={(item) => item.id === selectedId}
-                    emptyMessage="No imports yet. Add one to load a month from Google Sheets."
+                    emptyMessage={t('import.empty')}
                     columns={[
                         {
                             key: 'tab',
-                            header: 'Tab',
+                            header: t('import.tab'),
                             render: (item) => (
                                 <>
                                     {item.sheet_name}
                                     {item.changedCount > 0 && (
                                         <Chip
                                             icon={<WarningAmberIcon />}
-                                            label={`${item.changedCount} changed`}
+                                            label={t('import.changed_count', {
+                                                count: item.changedCount,
+                                            })}
                                             color="warning"
                                             size="small"
                                             sx={{ ml: 1 }}
@@ -494,7 +502,7 @@ export default function PlanImport({
                         },
                         {
                             key: 'sheet-id',
-                            header: 'Sheet id',
+                            header: t('import.sheet_id'),
                             render: (item) => (
                                 <Box
                                     sx={{
@@ -509,19 +517,19 @@ export default function PlanImport({
                         },
                         {
                             key: 'rows',
-                            header: 'Rows',
+                            header: t('import.rows'),
                             noWrap: true,
                             render: (item) =>
                                 `${item.first_row}–${item.last_row}`,
                         },
                         {
                             key: 'year',
-                            header: 'Year',
+                            header: t('import.year'),
                             render: (item) => item.year,
                         },
                         {
                             key: 'schedule',
-                            header: 'Schedule',
+                            header: t('import.schedule'),
                             noWrap: true,
                             render: (item) =>
                                 item.auto_import ? (
@@ -532,19 +540,19 @@ export default function PlanImport({
                                         variant="outlined"
                                     />
                                 ) : (
-                                    'Manual'
+                                    t('import.manual')
                                 ),
                         },
                         {
                             key: 'last-import',
-                            header: 'Last import',
+                            header: t('import.last'),
                             render: (item) =>
                                 item.last_imported_at === null ? (
                                     <Typography
                                         variant="body2"
                                         sx={{ color: 'text.secondary' }}
                                     >
-                                        Never
+                                        {t('import.never')}
                                     </Typography>
                                 ) : (
                                     <Stack spacing={0.5}>
@@ -556,7 +564,12 @@ export default function PlanImport({
                                         <Chip
                                             label={
                                                 item.last_import_message ??
-                                                item.last_import_status
+                                                (item.last_import_status ===
+                                                'failed'
+                                                    ? t('import.status.failed')
+                                                    : t(
+                                                          'import.status.success',
+                                                      ))
                                             }
                                             color={
                                                 item.last_import_status ===
@@ -581,9 +594,11 @@ export default function PlanImport({
                     actions={[
                         {
                             key: 'rows',
-                            label: 'Show imported rows',
+                            label: t('import.show_rows'),
                             ariaLabel: (item) =>
-                                `Show rows of ${item.sheet_name}`,
+                                t('import.show_rows_of', {
+                                    name: item.sheet_name,
+                                }),
                             icon: <VisibilityIcon />,
                             onClick: (item) =>
                                 router.get(
@@ -594,30 +609,34 @@ export default function PlanImport({
                         },
                         {
                             key: 'run',
-                            label: 'Run again',
+                            label: t('import.run_again'),
                             ariaLabel: (item) =>
-                                `Run import of ${item.sheet_name}`,
+                                t('import.run_of', {
+                                    name: item.sheet_name,
+                                }),
                             icon: <PlayArrowIcon />,
                             disabledReason: () =>
-                                running !== null
-                                    ? 'An import is running'
-                                    : null,
+                                running !== null ? t('import.running') : null,
                             onClick: (item) => run(item.id),
                         },
                         {
                             key: 'edit',
-                            label: 'Edit',
+                            label: t('common.edit'),
                             ariaLabel: (item) =>
-                                `Edit import of ${item.sheet_name}`,
+                                t('import.edit_of', {
+                                    name: item.sheet_name,
+                                }),
                             icon: <EditIcon />,
                             onClick: (item) =>
                                 setDialog({ type: 'edit', sheetImport: item }),
                         },
                         {
                             key: 'delete',
-                            label: 'Delete',
+                            label: t('common.delete'),
                             ariaLabel: (item) =>
-                                `Delete import of ${item.sheet_name}`,
+                                t('import.delete_of', {
+                                    name: item.sheet_name,
+                                }),
                             icon: <DeleteIcon />,
                             color: 'error',
                             onClick: (item) =>
@@ -644,11 +663,15 @@ export default function PlanImport({
                             }}
                         >
                             <Typography variant="h6" component="h2">
-                                Rows of {selected.sheet_name}
+                                {t('import.rows_of', {
+                                    name: selected.sheet_name,
+                                })}
                                 {changedCount > 0 && (
                                     <Chip
                                         icon={<WarningAmberIcon />}
-                                        label={`${changedCount} changed in the sheet`}
+                                        label={t('import.changed_in_sheet', {
+                                            count: changedCount,
+                                        })}
                                         color="warning"
                                         size="small"
                                         sx={{ ml: 1 }}
@@ -666,7 +689,7 @@ export default function PlanImport({
                                         )
                                     }
                                 >
-                                    Accept all changes
+                                    {t('import.accept_all')}
                                 </Button>
                             )}
                         </Stack>
@@ -677,7 +700,7 @@ export default function PlanImport({
                             getRowKey={(row) => row.id}
                             minWidth={1100}
                             isRowHighlighted={(row) => row.hasChanges}
-                            emptyMessage="Nothing has been imported from this tab yet. Run the import."
+                            emptyMessage={t('import.nothing_yet')}
                             columns={[
                                 {
                                     key: 'row',
@@ -713,18 +736,18 @@ export default function PlanImport({
                                 })),
                                 {
                                     key: 'check',
-                                    header: 'Check',
+                                    header: t('import.check'),
                                     render: (row) =>
                                         row.hasChanges ? (
                                             <Chip
                                                 icon={<WarningAmberIcon />}
-                                                label="Changed"
+                                                label={t('import.changed')}
                                                 color="warning"
                                                 size="small"
                                             />
                                         ) : (
                                             <Chip
-                                                label="Same"
+                                                label={t('import.same')}
                                                 color="success"
                                                 size="small"
                                                 variant="outlined"
@@ -735,9 +758,11 @@ export default function PlanImport({
                             actions={[
                                 {
                                     key: 'accept',
-                                    label: 'Accept the sheet values',
+                                    label: t('import.accept_sheet'),
                                     ariaLabel: (row) =>
-                                        `Accept changes of ${row.date}`,
+                                        t('import.accept_of', {
+                                            date: row.date,
+                                        }),
                                     icon: <CheckIcon />,
                                     isHidden: (row) => !row.hasChanges,
                                     onClick: (row) =>
@@ -769,12 +794,13 @@ export default function PlanImport({
             )}
             {dialog?.type === 'delete' && (
                 <ConfirmDeleteDialog
-                    title="Delete import"
+                    title={t('import.delete_title')}
                     form={destroy.form(dialog.sheetImport.id)}
                     onClose={() => setDialog(null)}
                 >
-                    Delete the import of {dialog.sheetImport.sheet_name}? The
-                    rows it imported and the plan calendar stay as they are.
+                    {t('import.delete_confirm', {
+                        name: dialog.sheetImport.sheet_name,
+                    })}
                 </ConfirmDeleteDialog>
             )}
 

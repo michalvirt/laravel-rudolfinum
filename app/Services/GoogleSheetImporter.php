@@ -52,7 +52,11 @@ class GoogleSheetImporter
      */
     public static function summarize(array $result): string
     {
-        return "{$result['created']} new, {$result['changed']} changed, {$result['unchanged']} unchanged.";
+        return __('import.summary', [
+            'created' => $result['created'],
+            'changed' => $result['changed'],
+            'unchanged' => $result['unchanged'],
+        ]);
     }
 
     /**
@@ -201,7 +205,7 @@ class GoogleSheetImporter
     {
         if (! $setting->isReadyToImport()) {
             throw ValidationException::withMessages([
-                'sheet' => 'Save the connection, the tab, the rows and the year before importing.',
+                'sheet' => __('validation.import.not_ready'),
             ]);
         }
 
@@ -221,7 +225,7 @@ class GoogleSheetImporter
 
         if ($rows === []) {
             throw ValidationException::withMessages([
-                'sheet' => "The range {$setting->range()} does not contain any rows with a date.",
+                'sheet' => __('validation.import.no_dated_rows', ['range' => $setting->range()]),
             ]);
         }
 
@@ -410,14 +414,16 @@ class GoogleSheetImporter
         } catch (RequestException $exception) {
             $reason = $exception->response->json('error.message');
 
+            $message = __('validation.import.google_rejected', ['status' => $exception->response->status()]);
+            $message .= is_string($reason) ? ": {$reason}" : '.';
+            $message .= ' '.__('validation.import.google_check');
+
             throw ValidationException::withMessages([
-                'sheet' => 'Google Sheets rejected the request (HTTP '.$exception->response->status().')'
-                    .(is_string($reason) ? ": {$reason}" : '.')
-                    .' Check the API key, the sheet id and that the sheet is shared with everyone who has the link.',
+                'sheet' => $message,
             ]);
         } catch (ConnectionException) {
             throw ValidationException::withMessages([
-                'sheet' => 'Google Sheets could not be reached. Try again later.',
+                'sheet' => __('validation.import.google_unreachable'),
             ]);
         }
     }

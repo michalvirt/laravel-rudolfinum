@@ -40,6 +40,7 @@ import { index as accounts } from '@/routes/accounts';
 import { index as emailNotifications } from '@/routes/email-notifications';
 import { index as planCategories } from '@/routes/plan-categories';
 import { index as planImport } from '@/routes/plan-import';
+import { index as reports } from '@/routes/reports';
 import type { Permission } from '@/types';
 
 type NavigationItem = {
@@ -50,6 +51,7 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
     { labelKey: 'nav.home', href: home().url, permission: null },
+    { labelKey: 'nav.reports', href: reports().url, permission: null },
     {
         labelKey: 'nav.calendar',
         href: calendar().url,

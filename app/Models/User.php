@@ -31,6 +31,7 @@ use Illuminate\Support\Collection;
  * @property string|null $phone
  * @property ColorScheme $color_scheme The theme the user gets after every login
  * @property Locale $locale The language of the user
+ * @property bool $is_enabled Whether the account can sign in
  * @property string|null $permission_group_id
  * @property Collection<int, Permission>|null $permissions Permissions granted to the user on top of the group's
  * @property Carbon|null $email_verified_at
@@ -50,12 +51,13 @@ class User extends Authenticatable implements HasLocalePreference
     /**
      * The default values of the attributes of a new user.
      *
-     * @var array<string, string>
+     * @var array<string, mixed>
      */
     protected $attributes = [
         'permissions' => '[]',
         'color_scheme' => 'light',
         'locale' => 'cs',
+        'is_enabled' => true,
     ];
 
     /**
@@ -71,6 +73,7 @@ class User extends Authenticatable implements HasLocalePreference
             'permissions' => AsEnumCollection::of(Permission::class),
             'color_scheme' => ColorScheme::class,
             'locale' => Locale::class,
+            'is_enabled' => 'boolean',
         ];
     }
 

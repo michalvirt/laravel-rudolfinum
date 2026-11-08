@@ -2,7 +2,9 @@ import { Form, Head } from '@inertiajs/react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
+import HowToRegIcon from '@mui/icons-material/HowToReg';
 import LockResetIcon from '@mui/icons-material/LockReset';
+import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
     Button,
     Checkbox,
@@ -25,13 +27,16 @@ import {
     update,
 } from '@/actions/App/Http/Controllers/AccountController';
 import { update as updatePassword } from '@/actions/App/Http/Controllers/AccountPasswordController';
+import { update as updateStatus } from '@/actions/App/Http/Controllers/AccountStatusController';
 import PermissionGroupNotificationPermissionController from '@/actions/App/Http/Controllers/PermissionGroupNotificationPermissionController';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
+import ConfirmDialog from '@/components/confirm-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
 import PageContainer from '@/components/page-container';
 import PageHeader from '@/components/page-header';
 import ResponsiveDialog from '@/components/responsive-dialog';
 import ResponsiveTable from '@/components/responsive-table';
+import { useTranslation } from '@/hooks/use-translation';
 
 type Account = {
     id: string;
@@ -42,6 +47,7 @@ type Account = {
     permission_group_id: string | null;
     permission_group: string | null;
     notification_permissions: string[];
+    is_enabled: boolean;
     isCurrentUser: boolean;
 };
 
@@ -66,6 +72,7 @@ type DialogState =
     | { type: 'create' }
     | { type: 'edit'; account: Account }
     | { type: 'password'; account: Account }
+    | { type: 'status'; account: Account }
     | { type: 'group'; group: PermissionGroup }
     | { type: 'delete'; account: Account };
 
@@ -122,6 +129,7 @@ function AccountDialog({
     const formProps = account === null ? store.form() : update.form(account.id);
     const [groupId, setGroupId] = useState(account?.permission_group_id ?? '');
     const group = permissionGroups.find((item) => item.id === groupId);
+    const { t } = useTranslation();
 
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
@@ -129,13 +137,15 @@ function AccountDialog({
                 {({ errors, processing }) => (
                     <>
                         <DialogTitle>
-                            {account === null ? 'Add account' : 'Edit account'}
+                            {account === null
+                                ? t('accounts.add')
+                                : t('accounts.edit')}
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
                                 <TextField
                                     name="name"
-                                    label="Name"
+                                    label={t('common.name')}
                                     defaultValue={account?.name}
                                     autoComplete="off"
                                     autoFocus
@@ -145,7 +155,7 @@ function AccountDialog({
                                 />
                                 <TextField
                                     name="surname"
-                                    label="Surname"
+                                    label={t('profile.edit.surname')}
                                     defaultValue={account?.surname}
                                     autoComplete="off"
                                     required
@@ -155,7 +165,7 @@ function AccountDialog({
                                 <TextField
                                     name="email"
                                     type="email"
-                                    label="Email"
+                                    label={t('common.email')}
                                     defaultValue={account?.email}
                                     autoComplete="off"
                                     required
@@ -164,7 +174,7 @@ function AccountDialog({
                                 />
                                 <TextField
                                     name="phone"
-                                    label="Phone"
+                                    label={t('profile.edit.phone')}
                                     defaultValue={account?.phone ?? ''}
                                     autoComplete="off"
                                     error={Boolean(errors.phone)}
@@ -173,7 +183,7 @@ function AccountDialog({
                                 <TextField
                                     select
                                     name="permission_group_id"
-                                    label="Permission group"
+                                    label={t('accounts.permission_group')}
                                     value={groupId}
                                     onChange={(event) =>
                                         setGroupId(event.target.value)
@@ -185,7 +195,9 @@ function AccountDialog({
                                         inputLabel: { shrink: true },
                                     }}
                                 >
-                                    <option value="">No group</option>
+                                    <option value="">
+                                        {t('profile.no_group')}
+                                    </option>
                                     {permissionGroups.map((group) => (
                                         <option key={group.id} value={group.id}>
                                             {group.name}
@@ -211,13 +223,17 @@ function AccountDialog({
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                {account === null ? 'Create' : 'Save'}
+                                {account === null
+                                    ? t('common.create')
+                                    : t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -240,9 +256,13 @@ function NotificationPermissionFields({
     groupName?: string;
     error?: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <FormGroup>
-            <Typography variant="subtitle2">Notifications</Typography>
+            <Typography variant="subtitle2">
+                {t('accounts.notifications')}
+            </Typography>
             {notificationPermissions.map((permission) => (
                 <FormControlLabel
                     key={permission.value}
@@ -262,8 +282,9 @@ function NotificationPermissionFields({
                                     component="span"
                                     sx={{ ml: 1, color: 'text.secondary' }}
                                 >
-                                    also granted by {groupName}, one email is
-                                    sent
+                                    {t('accounts.also_from_group', {
+                                        group: groupName ?? '',
+                                    })}
                                 </Typography>
                             )}
                         </>
@@ -283,6 +304,8 @@ function GroupDialog({
     group: PermissionGroup;
     notificationPermissions: NotificationPermission[];
 }) {
+    const { t } = useTranslation();
+
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form
@@ -293,14 +316,15 @@ function GroupDialog({
             >
                 {({ errors, processing }) => (
                     <>
-                        <DialogTitle>Notifications of {group.name}</DialogTitle>
+                        <DialogTitle>
+                            {t('accounts.notifications_of', {
+                                group: group.name,
+                            })}
+                        </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
                                 <DialogContentText>
-                                    Every user in this group receives these
-                                    notifications. A user who also has the
-                                    permission set directly still receives one
-                                    email.
+                                    {t('accounts.group_notifications_help')}
                                 </DialogContentText>
                                 <NotificationPermissionFields
                                     notificationPermissions={
@@ -312,13 +336,15 @@ function GroupDialog({
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                Save
+                                {t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -329,12 +355,14 @@ function GroupDialog({
 }
 
 function PasswordFields({ errors }: { errors: Record<string, string> }) {
+    const { t } = useTranslation();
+
     return (
         <>
             <TextField
                 name="password"
                 type="password"
-                label="Password"
+                label={t('common.password')}
                 autoComplete="new-password"
                 required
                 error={Boolean(errors.password)}
@@ -343,7 +371,7 @@ function PasswordFields({ errors }: { errors: Record<string, string> }) {
             <TextField
                 name="password_confirmation"
                 type="password"
-                label="Confirm password"
+                label={t('common.confirm_password')}
                 autoComplete="new-password"
                 required
             />
@@ -355,6 +383,8 @@ function ResetPasswordDialog({
     account,
     onClose,
 }: DialogProps & { account: Account }) {
+    const { t } = useTranslation();
+
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
             <Form
@@ -364,24 +394,29 @@ function ResetPasswordDialog({
             >
                 {({ errors, processing }) => (
                     <>
-                        <DialogTitle>Reset password</DialogTitle>
+                        <DialogTitle>
+                            {t('accounts.reset_password')}
+                        </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
                                 <DialogContentText>
-                                    Set a new password for {fullName(account)}.
-                                    Their other sessions will be signed out.
+                                    {t('accounts.reset_password_help', {
+                                        name: fullName(account),
+                                    })}
                                 </DialogContentText>
                                 <PasswordFields errors={errors} />
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                Reset password
+                                {t('accounts.reset_password')}
                             </Button>
                         </DialogActions>
                     </>
@@ -396,6 +431,7 @@ export default function Accounts({
     permissionGroups,
     notificationPermissions,
 }: AccountsProps) {
+    const { t } = useTranslation();
     const [dialog, setDialog] = useState<DialogState | null>(null);
     const [search, setSearch] = useState('');
 
@@ -410,24 +446,24 @@ export default function Accounts({
 
     return (
         <>
-            <Head title="Accounts" />
+            <Head title={t('nav.accounts')} />
             <PageContainer>
                 <PageHeader
-                    title="Accounts"
+                    title={t('nav.accounts')}
                     actions={
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
                             onClick={() => setDialog({ type: 'create' })}
                         >
-                            Add account
+                            {t('accounts.add')}
                         </Button>
                     }
                 />
 
                 <TextField
                     type="search"
-                    label="Search accounts"
+                    label={t('accounts.search')}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     size="small"
@@ -439,18 +475,18 @@ export default function Accounts({
                     testId="accounts-table"
                     rows={visibleAccounts}
                     getRowKey={(account) => account.id}
-                    minWidth={820}
-                    emptyMessage="No accounts found."
+                    minWidth={980}
+                    emptyMessage={t('accounts.empty')}
                     columns={[
                         {
                             key: 'name',
-                            header: 'Name',
+                            header: t('common.name'),
                             render: (account) => (
                                 <>
                                     {fullName(account)}
                                     {account.isCurrentUser && (
                                         <Chip
-                                            label="You"
+                                            label={t('accounts.you')}
                                             size="small"
                                             sx={{ ml: 1 }}
                                         />
@@ -459,31 +495,55 @@ export default function Accounts({
                             ),
                         },
                         {
+                            key: 'status',
+                            header: t('accounts.status'),
+                            render: (account) => (
+                                <Chip
+                                    label={
+                                        account.is_enabled
+                                            ? t('common.enabled')
+                                            : t('common.disabled')
+                                    }
+                                    color={
+                                        account.is_enabled
+                                            ? 'success'
+                                            : 'default'
+                                    }
+                                    size="small"
+                                    variant={
+                                        account.is_enabled
+                                            ? 'filled'
+                                            : 'outlined'
+                                    }
+                                />
+                            ),
+                        },
+                        {
                             key: 'email',
-                            header: 'Email',
+                            header: t('common.email'),
                             render: (account) => account.email,
                         },
                         {
                             key: 'phone',
-                            header: 'Phone',
+                            header: t('profile.edit.phone'),
                             render: (account) => account.phone ?? '—',
                         },
                         {
                             key: 'group',
-                            header: 'Permission group',
+                            header: t('accounts.permission_group'),
                             render: (account) =>
                                 account.permission_group ?? (
                                     <Typography
                                         variant="body2"
                                         sx={{ color: 'text.secondary' }}
                                     >
-                                        No group
+                                        {t('profile.no_group')}
                                     </Typography>
                                 ),
                         },
                         {
                             key: 'notifications',
-                            header: 'Notifications',
+                            header: t('accounts.notifications'),
                             render: (account) => (
                                 <NotificationChips
                                     labels={notificationLabels(
@@ -497,32 +557,74 @@ export default function Accounts({
                     actions={[
                         {
                             key: 'edit',
-                            label: 'Edit',
-                            ariaLabel: (account) => `Edit ${fullName(account)}`,
+                            label: t('common.edit'),
+                            ariaLabel: (account) =>
+                                t('accounts.edit_of', {
+                                    name: fullName(account),
+                                }),
                             icon: <EditIcon />,
                             onClick: (account) =>
                                 setDialog({ type: 'edit', account }),
                         },
                         {
                             key: 'password',
-                            label: 'Reset password',
+                            label: t('accounts.reset_password'),
                             ariaLabel: (account) =>
-                                `Reset password of ${fullName(account)}`,
+                                t('accounts.reset_password_of', {
+                                    name: fullName(account),
+                                }),
                             icon: <LockResetIcon />,
                             onClick: (account) =>
                                 setDialog({ type: 'password', account }),
                         },
                         {
-                            key: 'delete',
-                            label: 'Delete',
+                            key: 'disable',
+                            label: t('accounts.disable'),
                             ariaLabel: (account) =>
-                                `Delete ${fullName(account)}`,
-                            icon: <DeleteIcon />,
-                            color: 'error',
+                                t('accounts.disable_of', {
+                                    name: fullName(account),
+                                }),
+                            icon: <PersonOffIcon />,
+                            isHidden: (account) => !account.is_enabled,
                             disabledReason: (account) =>
                                 account.isCurrentUser
-                                    ? 'You cannot delete your own account'
+                                    ? t('accounts.cannot_disable_self')
                                     : null,
+                            onClick: (account) =>
+                                setDialog({ type: 'status', account }),
+                        },
+                        {
+                            key: 'enable',
+                            label: t('accounts.enable'),
+                            ariaLabel: (account) =>
+                                t('accounts.enable_of', {
+                                    name: fullName(account),
+                                }),
+                            icon: <HowToRegIcon />,
+                            isHidden: (account) => account.is_enabled,
+                            onClick: (account) =>
+                                setDialog({ type: 'status', account }),
+                        },
+                        {
+                            key: 'delete',
+                            label: t('common.delete'),
+                            ariaLabel: (account) =>
+                                t('accounts.delete_of', {
+                                    name: fullName(account),
+                                }),
+                            icon: <DeleteIcon />,
+                            color: 'error',
+                            disabledReason: (account) => {
+                                if (account.isCurrentUser) {
+                                    return t('accounts.cannot_delete_self');
+                                }
+
+                                if (account.is_enabled) {
+                                    return t('accounts.cannot_delete_enabled');
+                                }
+
+                                return null;
+                            },
                             onClick: (account) =>
                                 setDialog({ type: 'delete', account }),
                         },
@@ -530,23 +632,23 @@ export default function Accounts({
                 />
 
                 <Typography variant="h6" component="h2" sx={{ mt: 4, mb: 1 }}>
-                    Notifications per permission group
+                    {t('accounts.notifications_by_group')}
                 </Typography>
                 <ResponsiveTable
                     testId="permission-groups-table"
                     rows={permissionGroups}
                     getRowKey={(group) => group.id}
                     minWidth={480}
-                    emptyMessage="No permission groups found."
+                    emptyMessage={t('accounts.no_groups')}
                     columns={[
                         {
                             key: 'group',
-                            header: 'Permission group',
+                            header: t('accounts.permission_group'),
                             render: (group) => group.name,
                         },
                         {
                             key: 'notifications',
-                            header: 'Notifications',
+                            header: t('accounts.notifications'),
                             render: (group) => (
                                 <NotificationChips
                                     labels={notificationLabels(
@@ -560,9 +662,11 @@ export default function Accounts({
                     actions={[
                         {
                             key: 'edit',
-                            label: 'Edit notifications',
+                            label: t('accounts.edit_notifications'),
                             ariaLabel: (group) =>
-                                `Edit notifications of ${group.name}`,
+                                t('accounts.edit_notifications_of', {
+                                    name: group.name,
+                                }),
                             icon: <EditIcon />,
                             onClick: (group) =>
                                 setDialog({ type: 'group', group }),
@@ -600,14 +704,49 @@ export default function Accounts({
                     onClose={closeDialog}
                 />
             )}
+            {dialog?.type === 'status' && (
+                <ConfirmDialog
+                    title={
+                        dialog.account.is_enabled
+                            ? t('accounts.disable_title')
+                            : t('accounts.enable_title')
+                    }
+                    confirmLabel={
+                        dialog.account.is_enabled
+                            ? t('accounts.disable')
+                            : t('accounts.enable')
+                    }
+                    confirmColor={
+                        dialog.account.is_enabled ? 'warning' : 'primary'
+                    }
+                    form={updateStatus.form(dialog.account.id)}
+                    errorField="is_enabled"
+                    onClose={closeDialog}
+                >
+                    <input
+                        type="hidden"
+                        name="is_enabled"
+                        value={dialog.account.is_enabled ? '0' : '1'}
+                    />
+                    {dialog.account.is_enabled
+                        ? t('accounts.disable_confirm', {
+                              name: fullName(dialog.account),
+                          })
+                        : t('accounts.enable_confirm', {
+                              name: fullName(dialog.account),
+                          })}
+                </ConfirmDialog>
+            )}
             {dialog?.type === 'delete' && (
                 <ConfirmDeleteDialog
-                    title="Delete account"
+                    title={t('accounts.delete_title')}
                     form={destroy.form(dialog.account.id)}
                     onClose={closeDialog}
                 >
-                    Delete the account of {fullName(dialog.account)} (
-                    {dialog.account.email})? This cannot be undone.
+                    {t('accounts.delete_confirm', {
+                        name: fullName(dialog.account),
+                        email: dialog.account.email,
+                    })}
                 </ConfirmDeleteDialog>
             )}
 

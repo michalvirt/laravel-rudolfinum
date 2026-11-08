@@ -16,10 +16,10 @@ class PlanImportRunController extends Controller
     {
         $result = $importer->import($googleSheetImportSetting);
 
-        Inertia::flash('success', 'Import finished: '.GoogleSheetImporter::summarize($result));
+        Inertia::flash('success', __('flash.import.finished', ['summary' => GoogleSheetImporter::summarize($result)]));
 
         if ($result['skippedRows'] !== []) {
-            Inertia::flash('warning', 'Skipped rows without a valid or unique date: '.implode(', ', $result['skippedRows']).'.');
+            Inertia::flash('warning', __('flash.import.skipped_rows', ['rows' => implode(', ', $result['skippedRows'])]));
         }
 
         return redirect()->route('plan-import.index', ['import' => $googleSheetImportSetting->id]);

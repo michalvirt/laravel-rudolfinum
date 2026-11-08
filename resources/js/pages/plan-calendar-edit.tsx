@@ -45,6 +45,7 @@ import {
     PlanStaffGrid,
 } from '@/components/plan-staff-grid';
 import ResponsiveDialog from '@/components/responsive-dialog';
+import { useTranslation } from '@/hooks/use-translation';
 import { planCalendarEdit } from '@/routes';
 import type {
     PlanAssignmentField,
@@ -77,6 +78,7 @@ function ObjectDialog({
     const object = state.type === 'edit' ? state.object : null;
     const formProps =
         object === null ? storeObject.form() : updateObject.form(object.id);
+    const { t } = useTranslation();
 
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
@@ -84,7 +86,9 @@ function ObjectDialog({
                 {({ errors, processing }) => (
                     <>
                         <DialogTitle>
-                            {object === null ? 'Add object' : 'Edit object'}
+                            {object === null
+                                ? t('plan_edit.add_object')
+                                : t('plan_edit.edit_object')}
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
@@ -97,7 +101,7 @@ function ObjectDialog({
                                 )}
                                 <TextField
                                     name="text"
-                                    label="Text"
+                                    label={t('plan_edit.text')}
                                     defaultValue={object?.text}
                                     autoComplete="off"
                                     autoFocus
@@ -108,7 +112,7 @@ function ObjectDialog({
                                 <TextField
                                     select
                                     name="plan_event_category_id"
-                                    label="Category"
+                                    label={t('plan_edit.category')}
                                     defaultValue={
                                         object?.plan_event_category_id ??
                                         categories[0]?.id ??
@@ -136,13 +140,17 @@ function ObjectDialog({
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                {object === null ? 'Add' : 'Save'}
+                                {object === null
+                                    ? t('common.add')
+                                    : t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -168,6 +176,7 @@ function SortableObjects({
     event: PlanEvent;
     onEditObject: (object: PlanObject) => void;
 }) {
+    const { t } = useTranslation();
     const [objects, setObjects] = useState(event.objects);
     const [draggedId, setDraggedId] = useState<string | null>(null);
     const [overId, setOverId] = useState<string | null>(null);
@@ -229,7 +238,7 @@ function SortableObjects({
                 <Box
                     key={object.id}
                     draggable
-                    title="Drag to change the order (or press Alt + arrow keys)"
+                    title={t('plan_edit.reorder')}
                     onDragStart={(dragEvent: DragEvent) => {
                         dragEvent.dataTransfer.effectAllowed = 'move';
                         dragEvent.dataTransfer.setData('text/plain', object.id);
@@ -287,6 +296,7 @@ function StaffAssignments({
     availableIds: string[];
     busyIds: string[];
 }) {
+    const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
     const takenIds = Object.values(event.assignments);
 
@@ -368,10 +378,10 @@ function StaffAssignments({
                         <option value="">-</option>
                         {availableStaff.length > 0 ? (
                             <>
-                                <optgroup label="Have time">
+                                <optgroup label={t('plan_edit.have_time')}>
                                     {availableStaff.map(renderOption(field))}
                                 </optgroup>
-                                <optgroup label="Others">
+                                <optgroup label={t('plan_edit.others')}>
                                     {otherStaff.map(renderOption(field))}
                                 </optgroup>
                             </>
@@ -397,6 +407,7 @@ function AssignedDaysSummary({
     staff: PlanStaffMember[];
     days: PlanDay[];
 }) {
+    const { t } = useTranslation();
     const assignedDays = (userId: string): number =>
         days.filter((day) =>
             day.events.some((event) =>
@@ -407,10 +418,12 @@ function AssignedDaysSummary({
     return (
         <Paper variant="outlined" sx={{ mb: 2, p: 1.5 }}>
             <Stack spacing={1}>
-                <Typography variant="subtitle2">Assigned days</Typography>
+                <Typography variant="subtitle2">
+                    {t('plan_edit.assigned_days')}
+                </Typography>
                 {staff.length === 0 ? (
                     <Typography variant="body2" color="text.secondary">
-                        There is no staff to assign.
+                        {t('plan_edit.no_staff')}
                     </Typography>
                 ) : (
                     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
@@ -450,6 +463,8 @@ function EventEditor({
     onAddObject: () => void;
     onEditObject: (object: PlanObject) => void;
 }) {
+    const { t } = useTranslation();
+
     return (
         <PlanEventRow
             staffMaxWidth={600}
@@ -501,7 +516,7 @@ function EventEditor({
                                         }
                                     />
                                 }
-                                label="Show original text"
+                                label={t('plan_edit.show_original')}
                                 slotProps={{
                                     typography: { variant: 'caption' },
                                 }}
@@ -513,26 +528,30 @@ function EventEditor({
                             variant="body2"
                             sx={{ color: 'text.secondary' }}
                         >
-                            Event added by hand
+                            {t('plan_edit.added_by_hand')}
                         </Typography>
                     )}
                     {event.hasChanges && (
                         <Tooltip
-                            title={`Changed in the sheet: ${event.changedName ?? event.changedFields.join(', ')}`}
+                            title={t('plan_edit.changed_fields', {
+                                fields:
+                                    event.changedName ??
+                                    event.changedFields.join(', '),
+                            })}
                         >
                             <Chip
                                 icon={<WarningAmberIcon />}
-                                label="Changed in sheet"
+                                label={t('plan_edit.changed_in_sheet')}
                                 color="warning"
                                 size="small"
                             />
                         </Tooltip>
                     )}
                     {!event.isImported && (
-                        <Tooltip title="Remove the event">
+                        <Tooltip title={t('plan_edit.remove_the_event')}>
                             <IconButton
                                 size="small"
-                                aria-label="Remove event"
+                                aria-label={t('plan_edit.remove_event')}
                                 onClick={() =>
                                     router.delete(destroyEvent(event.id).url, {
                                         preserveScroll: true,
@@ -558,7 +577,7 @@ function EventEditor({
                         startIcon={<AddIcon />}
                         onClick={onAddObject}
                     >
-                        Add object
+                        {t('plan_edit.add_object')}
                     </Button>
                 </Stack>
             </Stack>
@@ -572,13 +591,14 @@ export default function PlanCalendarEdit({
     ...calendar
 }: PlanCalendarEditProps) {
     const { user } = usePage().props.auth;
+    const { t } = useTranslation();
     const [dialog, setDialog] = useState<ObjectDialogState | null>(null);
     const canManageCategories =
         user?.permissions.includes('plan-categories.manage') ?? false;
 
     return (
         <>
-            <Head title="Plan calendar edit" />
+            <Head title={t('nav.plan_calendar_edit')} />
             <PageContainer>
                 <PlanMonthNavigation
                     sticky
@@ -614,7 +634,7 @@ export default function PlanCalendarEdit({
                                         }
                                     />
                                 }
-                                label="Show operators and engineers in view"
+                                label={t('plan_edit.show_staff')}
                                 sx={{ m: 0 }}
                             />
                         </>
@@ -625,10 +645,10 @@ export default function PlanCalendarEdit({
 
                 {categories.length === 0 && (
                     <Alert severity="info" sx={{ mb: 2 }}>
-                        There are no categories yet, so objects cannot be added.
+                        {t('plan_edit.no_categories')}{' '}
                         {canManageCategories
-                            ? ' Create one on the categories page.'
-                            : ' Ask an administrator to create one.'}
+                            ? t('plan_edit.create_category')
+                            : t('plan_edit.ask_admin')}
                     </Alert>
                 )}
 
@@ -675,7 +695,7 @@ export default function PlanCalendarEdit({
                                         }
                                         sx={{ whiteSpace: 'nowrap' }}
                                     >
-                                        Add event
+                                        {t('plan_edit.add_event')}
                                     </Button>
                                 </Box>
                             </Stack>

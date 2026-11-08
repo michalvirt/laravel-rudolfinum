@@ -430,7 +430,7 @@ test('it runs a saved import with generated uuids and copies the event names to 
         ->and($second->planEvent->name)->toBe('instalace světel');
 
     expect($setting->refresh()->last_import_status)->toBe(ImportStatus::Success)
-        ->and($setting->last_import_message)->toBe('2 new, 0 changed, 0 unchanged.');
+        ->and($setting->last_import_message)->toBe('2 nových, 0 změněných, 0 beze změny.');
 
     Http::assertSent(fn (Request $request) => $request->method() === 'GET'
         && $request->hasHeader('X-Goog-Api-Key', 'test-key')
@@ -470,7 +470,7 @@ test('it does not flag anything when an existing import matches the sheet', func
     expect(GoogleSheetImport::count())->toBe(2)
         ->and(PlanEvent::count())->toBe(2)
         ->and(GoogleSheetImport::whereNotNull('changed_fields')->count())->toBe(0)
-        ->and($setting->refresh()->last_import_message)->toBe('0 new, 0 changed, 2 unchanged.');
+        ->and($setting->refresh()->last_import_message)->toBe('0 nových, 0 změněných, 2 beze změny.');
 });
 
 test('it flags the values that differ without touching the plan calendar', function () {
@@ -496,7 +496,7 @@ test('it flags the values that differ without touching the plan calendar', funct
         ->and($changed->operator_1)->toBe('Michal Virt')
         ->and($changed->planEvent->name)->toBe('instalace světel')
         ->and(PlanEvent::count())->toBe(2)
-        ->and($setting->refresh()->last_import_message)->toBe('0 new, 1 changed, 1 unchanged.');
+        ->and($setting->refresh()->last_import_message)->toBe('0 nových, 1 změněných, 1 beze změny.');
 });
 
 test('it clears the flag when the sheet returns to the stored values', function () {
@@ -641,7 +641,7 @@ test('it reports an import that finds no rows and records the failure', function
         ->assertSessionHasErrors('sheet');
 
     expect($setting->refresh()->last_import_status)->toBe(ImportStatus::Failed)
-        ->and($setting->last_import_message)->toContain('does not contain any rows');
+        ->and($setting->last_import_message)->toContain('neobsahuje žádné řádky s datem');
 });
 
 test('it reports a rejected sheet and keeps the stored rows', function () {

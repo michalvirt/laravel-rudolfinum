@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <title>Plan calendar {{ $monthLabel }}</title>
+        <title>{{ __('exports.plan.title', ['month' => $monthLabel]) }}</title>
         <style>
             @page { margin: 12mm; }
             body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #111; }
@@ -20,7 +20,7 @@
         </style>
     </head>
     <body>
-        <h1>Plan calendar {{ $monthLabel }}</h1>
+        <h1>{{ __('exports.plan.title', ['month' => $monthLabel]) }}</h1>
         <table>
             <thead>
                 <tr>
@@ -41,7 +41,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td class="empty" colspan="{{ count($headings) }}">No events in this month.</td>
+                        <td class="empty" colspan="{{ count($headings) }}">{{ __('exports.plan.empty') }}</td>
                     </tr>
                 @endforelse
             </tbody>

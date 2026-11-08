@@ -13,14 +13,24 @@ use Carbon\CarbonImmutable;
  */
 class PlanCalendarExportTable
 {
-    /**
-     * The headings of the columns.
-     *
-     * @var list<string>
-     */
-    public const array HEADINGS = ['Date', 'Category', 'Event', 'Objects', 'Operators', 'Technics'];
-
     public function __construct(private readonly PlanCalendarBuilder $builder) {}
+
+    /**
+     * The headings of the columns, in the locale of the current request.
+     *
+     * @return list<string>
+     */
+    public static function headings(): array
+    {
+        return [
+            __('exports.plan.date'),
+            __('exports.plan.category'),
+            __('exports.plan.event'),
+            __('exports.plan.objects'),
+            __('exports.plan.operators'),
+            __('exports.plan.technics'),
+        ];
+    }
 
     /**
      * Build the table of a month.
@@ -57,7 +67,7 @@ class PlanCalendarExportTable
             'month' => $calendar['month'],
             'monthLabel' => $calendar['monthLabel'],
             'staffVisible' => $calendar['staffVisible'],
-            'headings' => self::HEADINGS,
+            'headings' => self::headings(),
             'rows' => $rows,
         ];
     }
