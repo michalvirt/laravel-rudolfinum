@@ -16,22 +16,21 @@ import {
     Toolbar,
     Typography,
 } from '@mui/material';
-import { useColorScheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
-import { useEffect, useState } from 'react';
+import { useColorScheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
     ColorSchemeButtonToggle,
     ColorSchemeIconToggle,
 } from '@/components/color-scheme-toggle';
 import { drawerLayoutQuery, useDrawerLayout } from '@/hooks/use-drawer-layout';
-import { useTranslation } from '@/hooks/use-translation';
 import type { TranslationKey } from '@/hooks/use-translation';
+import { useTranslation } from '@/hooks/use-translation';
 import { toolbarSx } from '@/layouts/app-bar-height';
 import {
     calendar,
     home,
-    login,
     logout,
     planCalendarEdit,
     planCalendarView,
@@ -50,8 +49,16 @@ type NavigationItem = {
 };
 
 const navigationItems: NavigationItem[] = [
-    { labelKey: 'nav.home', href: home().url, permission: null },
-    { labelKey: 'nav.reports', href: reports().url, permission: null },
+    {
+        labelKey: 'nav.home',
+        href: home().url,
+        permission: null,
+    },
+    {
+        labelKey: 'nav.reports',
+        href: reports().url,
+        permission: null,
+    },
     {
         labelKey: 'nav.calendar',
         href: calendar().url,
@@ -128,14 +135,44 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
         setMode(activeColorScheme);
     }, [activeColorScheme, setMode]);
 
+    if (user === null) {
+        return (
+            <>
+                <AppBar
+                    position="fixed"
+                    color="default"
+                    elevation={0}
+                    sx={{ borderBottom: 1, borderColor: 'divider' }}
+                >
+                    <Toolbar
+                        component="nav"
+                        aria-label={t('nav.main_label')}
+                        sx={toolbarSx}
+                    >
+                        <Typography
+                            variant="h6"
+                            component="span"
+                            noWrap
+                            sx={{ fontWeight: 700 }}
+                        >
+                            {name}
+                        </Typography>
+                    </Toolbar>
+                </AppBar>
+                <Toolbar sx={toolbarSx} />
+                {children}
+            </>
+        );
+    }
+
     const visibleItems = navigationItems.filter(
         (item) =>
             item.permission === null ||
-            user?.permissions.includes(item.permission),
+            user.permissions.includes(item.permission),
     );
     const activeItem = visibleItems.find((item) => isActive(url, item.href));
     const closeDrawer = () => setDrawerOpen(false);
-    const userGroup = user?.permission_group ?? t('nav.no_group');
+    const userGroup = user.permission_group ?? t('nav.no_group');
 
     return (
         <>
@@ -199,62 +236,43 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             />
                         ))}
                     </Tabs>
-                    {user !== null && (
-                        <Box sx={[{ ml: 'auto' }, hideInDrawerLayout]}>
-                            <ColorSchemeIconToggle />
-                        </Box>
-                    )}
-                    {user === null ? (
-                        <Button
-                            LinkComponent={Link}
-                            href={login().url}
-                            color="inherit"
-                            variant={
-                                isActive(url, login().url) ? 'outlined' : 'text'
-                            }
-                            sx={[
-                                { ml: 'auto', flexShrink: 0 },
-                                hideInDrawerLayout,
-                            ]}
-                        >
-                            {t('common.log_in')}
-                        </Button>
-                    ) : (
-                        <Box
-                            sx={[
-                                {
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    flexShrink: 0,
-                                    gap: 1,
-                                },
-                                hideInDrawerLayout,
-                            ]}
-                        >
-                            <Box sx={{ textAlign: 'right' }}>
-                                <Typography
-                                    variant="body2"
-                                    component="div"
-                                    sx={{ fontWeight: 500 }}
-                                >
-                                    {user.name} {user.surname}
-                                </Typography>
-                                <Typography
-                                    variant="caption"
-                                    component="div"
-                                    sx={{ color: 'text.secondary' }}
-                                >
-                                    {userGroup}
-                                </Typography>
-                            </Box>
-                            <Button
-                                color="inherit"
-                                onClick={() => router.post(logout().url)}
+                    <Box sx={[{ ml: 'auto' }, hideInDrawerLayout]}>
+                        <ColorSchemeIconToggle />
+                    </Box>
+                    <Box
+                        sx={[
+                            {
+                                display: 'flex',
+                                alignItems: 'center',
+                                flexShrink: 0,
+                                gap: 1,
+                            },
+                            hideInDrawerLayout,
+                        ]}
+                    >
+                        <Box sx={{ textAlign: 'right' }}>
+                            <Typography
+                                variant="body2"
+                                component="div"
+                                sx={{ fontWeight: 500 }}
                             >
-                                {t('common.log_out')}
-                            </Button>
+                                {user.name} {user.surname}
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                component="div"
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                {userGroup}
+                            </Typography>
                         </Box>
-                    )}
+                        <Button
+                            color="inherit"
+                            onClick={() => router.post(logout().url)}
+                        >
+                            {t('common.log_out')}
+                        </Button>
+                    </Box>
                 </Toolbar>
             </AppBar>
             <Toolbar sx={toolbarSx} />
@@ -275,25 +293,21 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                         height: '100%',
                     }}
                 >
-                    {user !== null && (
-                        <>
-                            <Box sx={{ px: 2, py: 1.5 }}>
-                                <Typography
-                                    variant="subtitle1"
-                                    sx={{ fontWeight: 700 }}
-                                >
-                                    {user.name} {user.surname}
-                                </Typography>
-                                <Typography
-                                    variant="body2"
-                                    sx={{ color: 'text.secondary' }}
-                                >
-                                    {userGroup}
-                                </Typography>
-                            </Box>
-                            <Divider />
-                        </>
-                    )}
+                    <Box sx={{ px: 2, py: 1.5 }}>
+                        <Typography
+                            variant="subtitle1"
+                            sx={{ fontWeight: 700 }}
+                        >
+                            {user.name} {user.surname}
+                        </Typography>
+                        <Typography
+                            variant="body2"
+                            sx={{ color: 'text.secondary' }}
+                        >
+                            {userGroup}
+                        </Typography>
+                    </Box>
+                    <Divider />
                     <List sx={{ flexGrow: 1, overflowY: 'auto' }}>
                         {visibleItems.map((item) => (
                             <ListItem key={item.href} disablePadding>
@@ -321,33 +335,18 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             p: 1.5,
                         }}
                     >
-                        {user === null ? (
-                            <Button
-                                LinkComponent={Link}
-                                href={login().url}
-                                variant="outlined"
-                                fullWidth
-                                onClick={closeDrawer}
-                                sx={{ minHeight: 48 }}
-                            >
-                                {t('common.log_in')}
-                            </Button>
-                        ) : (
-                            <>
-                                <ColorSchemeButtonToggle />
-                                <Button
-                                    variant="outlined"
-                                    fullWidth
-                                    onClick={() => {
-                                        closeDrawer();
-                                        router.post(logout().url);
-                                    }}
-                                    sx={{ minHeight: 48 }}
-                                >
-                                    {t('common.log_out')}
-                                </Button>
-                            </>
-                        )}
+                        <ColorSchemeButtonToggle />
+                        <Button
+                            variant="outlined"
+                            fullWidth
+                            onClick={() => {
+                                closeDrawer();
+                                router.post(logout().url);
+                            }}
+                            sx={{ minHeight: 48 }}
+                        >
+                            {t('common.log_out')}
+                        </Button>
                     </Box>
                 </Box>
             </Drawer>

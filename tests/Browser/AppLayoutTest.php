@@ -21,8 +21,16 @@ dataset('horizontal navigation viewports', [
     'desktop' => [1440, 900],
 ]);
 
-test('it renders the login page without script errors', function () {
-    visit(route('login'))->assertSee('Log in')->assertNoJavaScriptErrors();
+test('it shows guests a navigation bar with only the application name', function () {
+    visit(route('login'))
+        ->assertSee('Log in')
+        ->assertVisible('[aria-label="Main navigation"]')
+        ->assertSeeIn('[aria-label="Main navigation"]', config('app.name'))
+        ->assertMissing('[aria-label="Main navigation"] button')
+        ->assertMissing('[aria-label="Main navigation"] a')
+        ->assertMissing('[role="tablist"]')
+        ->assertMissing('[aria-label="Open navigation menu"]')
+        ->assertNoJavaScriptErrors();
 });
 
 test('it shows the hamburger and the drawer navigation', function (int $width, int $height) {
