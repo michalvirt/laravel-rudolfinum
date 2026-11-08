@@ -91,7 +91,7 @@ class PlanImportController extends Controller
     {
         $setting = $this->save(new GoogleSheetImportSetting, $request, $importer);
 
-        Inertia::flash('success', "Import of {$setting->sheet_name} was created. Run it to load the rows.");
+        Inertia::flash('success', __('flash.import.created', ['name' => $setting->sheet_name]));
 
         return redirect()->route('plan-import.index', ['import' => $setting->id]);
     }
@@ -103,7 +103,7 @@ class PlanImportController extends Controller
     {
         $this->save($googleSheetImportSetting, $request, $importer);
 
-        Inertia::flash('success', "Import of {$googleSheetImportSetting->sheet_name} was updated.");
+        Inertia::flash('success', __('flash.import.updated', ['name' => $googleSheetImportSetting->sheet_name]));
 
         return redirect()->route('plan-import.index', ['import' => $googleSheetImportSetting->id]);
     }
@@ -115,7 +115,7 @@ class PlanImportController extends Controller
     {
         $googleSheetImportSetting->delete();
 
-        Inertia::flash('success', "Import of {$googleSheetImportSetting->sheet_name} was deleted.");
+        Inertia::flash('success', __('flash.import.deleted', ['name' => $googleSheetImportSetting->sheet_name]));
 
         return redirect()->route('plan-import.index');
     }
@@ -136,7 +136,7 @@ class PlanImportController extends Controller
 
         if (! in_array($request->string('sheet_name')->toString(), $sheetNames, true)) {
             throw ValidationException::withMessages([
-                'sheet_name' => 'The tab does not exist in the spreadsheet.',
+                'sheet_name' => __('validation.import.tab_missing'),
             ]);
         }
 

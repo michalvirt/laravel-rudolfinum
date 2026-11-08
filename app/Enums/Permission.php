@@ -11,6 +11,7 @@ enum Permission: string
     case EditPlanCalendar = 'plan-calendar.edit';
     case ManagePlanCategories = 'plan-categories.manage';
     case ManageEmailNotifications = 'email-notifications.manage';
+    case ManageReports = 'reports.manage';
     case ReceiveImportGoogleSheetNotification = 'importGoogleSheet.notification';
     case ReceivePlanEventChangeNotification = 'planEventChange.notification';
     case ReceivePlanAvailabilityRemovedNotification = 'planAvailabilityRemoved.notification';
@@ -38,11 +39,6 @@ enum Permission: string
      */
     public function label(): string
     {
-        return match ($this) {
-            self::ReceiveImportGoogleSheetNotification => 'Google Sheet import notification',
-            self::ReceivePlanEventChangeNotification => 'Plan event change notification',
-            self::ReceivePlanAvailabilityRemovedNotification => 'Plan availability removed notification',
-            default => $this->value,
-        };
+        return __("enums.permission.{$this->value}");
     }
 }

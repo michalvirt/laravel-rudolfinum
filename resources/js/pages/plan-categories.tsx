@@ -60,6 +60,7 @@ function CategoryDialog({
     );
     const formProps =
         category === null ? store.form() : update.form(category.id);
+    const t = useTranslation().t;
 
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="xs">
@@ -68,14 +69,14 @@ function CategoryDialog({
                     <>
                         <DialogTitle>
                             {category === null
-                                ? 'Add category'
-                                : 'Edit category'}
+                                ? t('categories.add_title')
+                                : t('categories.edit_title')}
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
                                 <TextField
                                     name="label"
-                                    label="Label"
+                                    label={t('plan_categories.columns.label')}
                                     value={label}
                                     onChange={(event) =>
                                         setLabel(event.target.value)
@@ -93,7 +94,7 @@ function CategoryDialog({
                                     <TextField
                                         name="background_color"
                                         type="color"
-                                        label="Background color"
+                                        label={t('categories.background_color')}
                                         value={backgroundColor}
                                         onChange={(event) =>
                                             setBackgroundColor(
@@ -111,7 +112,7 @@ function CategoryDialog({
                                     <TextField
                                         name="font_color"
                                         type="color"
-                                        label="Font color"
+                                        label={t('categories.font_color')}
                                         value={fontColor}
                                         onChange={(event) =>
                                             setFontColor(event.target.value)
@@ -134,10 +135,13 @@ function CategoryDialog({
                                         variant="body2"
                                         sx={{ color: 'text.secondary' }}
                                     >
-                                        Preview
+                                        {t('common.preview')}
                                     </Typography>
                                     <Chip
-                                        label={label || 'Label'}
+                                        label={
+                                            label ||
+                                            t('plan_categories.columns.label')
+                                        }
                                         size="small"
                                         sx={{
                                             bgcolor: backgroundColor,
@@ -148,13 +152,17 @@ function CategoryDialog({
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                {category === null ? 'Create' : 'Save'}
+                                {category === null
+                                    ? t('common.create')
+                                    : t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -193,7 +201,7 @@ export default function PlanCategories({ categories }: PlanCategoriesProps) {
                     rows={categories}
                     getRowKey={(category) => category.id}
                     minWidth={620}
-                    emptyMessage="No categories yet."
+                    emptyMessage={t('categories.empty')}
                     columns={[
                         {
                             key: 'preview',
@@ -233,16 +241,22 @@ export default function PlanCategories({ categories }: PlanCategoriesProps) {
                     actions={[
                         {
                             key: 'edit',
-                            label: 'Edit',
-                            ariaLabel: (category) => `Edit ${category.label}`,
+                            label: t('common.edit'),
+                            ariaLabel: (category) =>
+                                t('categories.edit_of', {
+                                    label: category.label,
+                                }),
                             icon: <EditIcon />,
                             onClick: (category) =>
                                 setDialog({ type: 'edit', category }),
                         },
                         {
                             key: 'delete',
-                            label: 'Delete',
-                            ariaLabel: (category) => `Delete ${category.label}`,
+                            label: t('common.delete'),
+                            ariaLabel: (category) =>
+                                t('categories.delete_of', {
+                                    label: category.label,
+                                }),
                             icon: <DeleteIcon />,
                             color: 'error',
                             onClick: (category) =>
@@ -263,13 +277,14 @@ export default function PlanCategories({ categories }: PlanCategoriesProps) {
             )}
             {dialog?.type === 'delete' && (
                 <ConfirmDeleteDialog
-                    title="Delete category"
+                    title={t('categories.delete_title')}
                     form={destroy.form(dialog.category.id)}
                     errorField="category"
                     onClose={closeDialog}
                 >
-                    Delete the category {dialog.category.label}? This cannot be
-                    undone.
+                    {t('categories.delete_confirm', {
+                        label: dialog.category.label,
+                    })}
                 </ConfirmDeleteDialog>
             )}
 

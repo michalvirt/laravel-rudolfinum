@@ -17,7 +17,7 @@ class PlanImportChangeController extends Controller
     {
         $importer->accept($googleSheetImport);
 
-        Inertia::flash('success', 'Changes of '.$googleSheetImport->date->toDateString().' were accepted.');
+        Inertia::flash('success', __('flash.import.change_accepted', ['date' => $googleSheetImport->date->toDateString()]));
 
         return back();
     }
@@ -31,7 +31,7 @@ class PlanImportChangeController extends Controller
 
         $imports->each(fn (GoogleSheetImport $import) => $importer->accept($import));
 
-        Inertia::flash('success', "Accepted changes of {$imports->count()} rows.");
+        Inertia::flash('success', trans_choice('flash.import.changes_accepted', $imports->count(), ['count' => $imports->count()]));
 
         return back();
     }

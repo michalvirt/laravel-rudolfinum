@@ -38,7 +38,7 @@ class PlanEventCategoryController extends Controller
     {
         $category = PlanEventCategory::create($request->validated());
 
-        Inertia::flash('success', "Category {$category->label} was created.");
+        Inertia::flash('success', __('flash.category.created', ['label' => $category->label]));
 
         return back();
     }
@@ -50,7 +50,7 @@ class PlanEventCategoryController extends Controller
     {
         $planEventCategory->update($request->validated());
 
-        Inertia::flash('success', "Category {$planEventCategory->label} was updated.");
+        Inertia::flash('success', __('flash.category.updated', ['label' => $planEventCategory->label]));
 
         return back();
     }
@@ -66,13 +66,16 @@ class PlanEventCategoryController extends Controller
 
         if ($objectsCount > 0) {
             throw ValidationException::withMessages([
-                'category' => "Category {$planEventCategory->label} is used by {$objectsCount} objects. Remove or change them first.",
+                'category' => trans_choice('validation.category.in_use', $objectsCount, [
+                    'label' => $planEventCategory->label,
+                    'count' => $objectsCount,
+                ]),
             ]);
         }
 
         $planEventCategory->delete();
 
-        Inertia::flash('success', "Category {$planEventCategory->label} was deleted.");
+        Inertia::flash('success', __('flash.category.deleted', ['label' => $planEventCategory->label]));
 
         return back();
     }

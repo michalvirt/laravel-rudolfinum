@@ -49,7 +49,7 @@ class ReorderPlanEventObjectsRequest extends FormRequest
                 $submitted = collect($this->array('objects'))->sort()->values()->all();
 
                 if ($expected !== $submitted) {
-                    $validator->errors()->add('objects', 'The order must contain every object of the event exactly once.');
+                    $validator->errors()->add('objects', __('validation.objects.order'));
                 }
             },
         ];

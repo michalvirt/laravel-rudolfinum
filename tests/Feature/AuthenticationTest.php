@@ -39,7 +39,29 @@ test('it rejects a wrong password', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
+
+    $this->assertGuest();
+});
+
+test('it rejects a disabled account that uses the correct password', function () {
+    $user = User::factory()->disabled()->create([
+        'email' => 'jana.novakova@example.com',
+        'password' => 'password',
+    ]);
+
+    $this->post(route('login.store'), ['email' => 'jana.novakova@example.com', 'password' => 'password'])
+        ->assertSessionHasErrors(['email' => 'This account is disabled and cannot sign in.']);
+
+    $this->assertGuest();
+    expect($user->refresh()->is_enabled)->toBeFalse();
+});
+
+test('it rejects a disabled account that uses the wrong password with the generic message', function () {
+    $user = User::factory()->disabled()->create();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
+        ->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
 
     $this->assertGuest();
 });

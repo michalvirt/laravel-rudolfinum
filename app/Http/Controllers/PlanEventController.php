@@ -17,7 +17,7 @@ class PlanEventController extends Controller
     {
         PlanEvent::create(['date' => $request->validated('date')]);
 
-        Inertia::flash('success', 'Event was added.');
+        Inertia::flash('success', __('flash.event.added'));
 
         return back();
     }
@@ -42,11 +42,11 @@ class PlanEventController extends Controller
      */
     public function destroy(PlanEvent $planEvent): RedirectResponse
     {
-        abort_if($planEvent->google_sheet_import_id !== null, 403, 'An imported event cannot be removed.');
+        abort_if($planEvent->google_sheet_import_id !== null, 403, __('flash.event.imported_locked'));
 
         $planEvent->delete();
 
-        Inertia::flash('success', 'Event was removed.');
+        Inertia::flash('success', __('flash.event.removed'));
 
         return back();
     }

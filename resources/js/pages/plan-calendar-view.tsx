@@ -13,6 +13,7 @@ import PlanMonthNavigation from '@/components/plan-month-navigation';
 import PlanObjectChip from '@/components/plan-object-chip';
 import { PlanEventRow, PlanStaffGrid } from '@/components/plan-staff-grid';
 import ReadyToWorkCheckbox from '@/components/ready-to-work';
+import { useTranslation } from '@/hooks/use-translation';
 import { planCalendarView } from '@/routes';
 import type {
     PlanAssignmentField,
@@ -87,6 +88,7 @@ export default function PlanCalendarView({
     ...calendar
 }: PlanCalendarViewProps) {
     const { user } = usePage().props.auth;
+    const { t } = useTranslation();
     const [dayToDeselect, setDayToDeselect] = useState<PlanDay | null>(null);
     const staffNames = new Map(
         staff.map((member) => [member.id, `${member.name} ${member.surname}`]),
@@ -103,7 +105,7 @@ export default function PlanCalendarView({
 
     return (
         <>
-            <Head title="Plan calendar view" />
+            <Head title={t('nav.plan_calendar_view')} />
             <PageContainer>
                 <PlanMonthNavigation
                     calendar={calendar}
@@ -122,7 +124,7 @@ export default function PlanCalendarView({
 
                 {eventsFilter === 'mine' && eventsFilterFallback && (
                     <Alert severity="info" sx={{ mb: 2 }}>
-                        You have no events in this month. Showing all events.
+                        {t('plan_view.empty_mine')}
                     </Alert>
                 )}
 
@@ -239,8 +241,9 @@ export default function PlanCalendarView({
                                                                 )
                                                             }
                                                         >
-                                                            I know about the
-                                                            change
+                                                            {t(
+                                                                'plan_view.acknowledge',
+                                                            )}
                                                         </Button>
                                                     </Box>
                                                 )}
@@ -280,8 +283,10 @@ export default function PlanCalendarView({
             </PageContainer>
             {user && dayToDeselect && (
                 <ConfirmDialog
-                    title={`Remove availability on ${formatLongDate(dayToDeselect)}?`}
-                    confirmLabel="Confirm"
+                    title={t('plan_view.remove_availability', {
+                        date: formatLongDate(dayToDeselect),
+                    })}
+                    confirmLabel={t('common.confirm')}
                     largeButtons
                     onConfirm={() => {
                         setAvailability(dayToDeselect, user.id, false);
@@ -291,17 +296,17 @@ export default function PlanCalendarView({
                 >
                     <Stack spacing={1.5} data-testid="deselect-dialog-content">
                         <Typography variant="body1">
-                            You will no longer be marked as ready to work on{' '}
-                            {formatLongDate(dayToDeselect)}.
+                            {t('plan_view.remove_availability_body', {
+                                date: formatLongDate(dayToDeselect),
+                            })}
                         </Typography>
                         {dayToDeselect.myEventNames.length > 0 && (
                             <>
                                 <Typography variant="body1">
-                                    You are assigned to{' '}
-                                    {dayToDeselect.myEventNames.length === 1
-                                        ? 'this event'
-                                        : 'these events'}{' '}
-                                    on that day:
+                                    {t('plan_view.assigned', {
+                                        count: dayToDeselect.myEventNames
+                                            .length,
+                                    })}
                                 </Typography>
                                 <Box
                                     component="ul"
@@ -316,18 +321,18 @@ export default function PlanCalendarView({
                                             <li key={index}>
                                                 {name?.trim()
                                                     ? name
-                                                    : 'Event without a name'}
+                                                    : t(
+                                                          'plan_view.event_without_name',
+                                                      )}
                                             </li>
                                         ),
                                     )}
                                 </Box>
                                 <Typography variant="body1">
-                                    You will be removed from{' '}
-                                    {dayToDeselect.myEventNames.length === 1
-                                        ? 'it'
-                                        : 'them'}{' '}
-                                    and the planners and administrators will be
-                                    notified.
+                                    {t('plan_view.removed_from', {
+                                        count: dayToDeselect.myEventNames
+                                            .length,
+                                    })}
                                 </Typography>
                             </>
                         )}

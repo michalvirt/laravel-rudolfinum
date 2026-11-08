@@ -18,7 +18,7 @@ class PlanEventObjectController extends Controller
 
         PlanEventObject::create([...$request->validated(), 'position' => is_numeric($position) ? (int) $position + 1 : 0]);
 
-        Inertia::flash('success', 'Object was added.');
+        Inertia::flash('success', __('flash.object.added'));
 
         return back();
     }
@@ -30,7 +30,7 @@ class PlanEventObjectController extends Controller
     {
         $planEventObject->update($request->safe()->only(['plan_event_category_id', 'text']));
 
-        Inertia::flash('success', 'Object was updated.');
+        Inertia::flash('success', __('flash.object.updated'));
 
         return back();
     }
@@ -42,7 +42,7 @@ class PlanEventObjectController extends Controller
     {
         $planEventObject->delete();
 
-        Inertia::flash('success', 'Object was removed.');
+        Inertia::flash('success', __('flash.object.removed'));
 
         return back();
     }

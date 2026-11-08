@@ -18,11 +18,7 @@ enum EmailNotificationAction: string
      */
     public function defaultLabel(): string
     {
-        return match ($this) {
-            self::ImportGoogleSheet => 'Google Sheet import',
-            self::PlanEventChange => 'Plan event change',
-            self::PlanAvailabilityRemoved => 'Plan availability removed',
-        };
+        return __("enums.notification_action.{$this->value}");
     }
 
     /**

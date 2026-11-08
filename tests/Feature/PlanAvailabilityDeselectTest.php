@@ -87,7 +87,7 @@ test('it writes the name of the operator, the date and every event name into the
     PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => '19:30 Koncert', 'operator_1' => $this->operator->id]);
     PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => '10:00 Zkouška', 'engineer_3' => $this->operator->id]);
 
-    deselectDay($this->operator)->assertRedirect()->assertSessionHas('inertia.flash_data.success', 'You were removed from the day and the planners were notified.');
+    deselectDay($this->operator)->assertRedirect()->assertSessionHas('inertia.flash_data.success', 'Byli jste z toho dne odebráni a plánovači dostali upozornění.');
 
     $log = planAvailabilityLogs()->firstWhere('receiver_id', $this->administrator->id);
 

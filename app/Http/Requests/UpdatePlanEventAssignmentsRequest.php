@@ -54,7 +54,7 @@ class UpdatePlanEventAssignmentsRequest extends FormRequest
                     }
 
                     if (isset($assigned[$userId])) {
-                        $validator->errors()->add($column, 'A user can be assigned to only one position of an event.');
+                        $validator->errors()->add($column, __('validation.assignments.one_position'));
 
                         continue;
                     }
@@ -67,7 +67,7 @@ class UpdatePlanEventAssignmentsRequest extends FormRequest
                 foreach ([PlanEvent::OPERATOR_COLUMNS, PlanEvent::ENGINEER_COLUMNS] as $columns) {
                     foreach ($columns as $index => $column) {
                         if ($index > 0 && $this->input($column) !== null && $this->input($columns[$index - 1]) === null) {
-                            $validator->errors()->add($column, 'Select the previous position first.');
+                            $validator->errors()->add($column, __('validation.assignments.previous_first'));
                         }
                     }
                 }
@@ -105,7 +105,7 @@ class UpdatePlanEventAssignmentsRequest extends FormRequest
 
         foreach ($this->assignments() as $column => $userId) {
             if ($userId !== null && in_array($userId, $busyUserIds, true)) {
-                $validator->errors()->add($column, 'This user is already assigned to another event on the same day.');
+                $validator->errors()->add($column, __('validation.assignments.same_day'));
             }
         }
     }

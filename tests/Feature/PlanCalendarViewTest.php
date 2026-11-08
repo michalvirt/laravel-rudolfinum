@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Locale;
 use App\Models\GoogleSheetImport;
 use App\Models\PermissionGroup;
 use App\Models\PlanEvent;
@@ -8,6 +9,7 @@ use App\Models\PlanEventObject;
 use App\Models\PlanMonthSetting;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->for(PermissionGroup::factory()->administrators())->create());
@@ -163,3 +165,24 @@ test('it tells whether the original text of an event was changed by an accepted 
             ->where('days.10.events.0.originalTextChanged', false)
         );
 });
+
+test('it writes the export headings in the language of the user', function (Locale $locale, array $headings) {
+    $user = User::query()->firstOrFail();
+    $user->update(['locale' => $locale]);
+    $this->actingAs($user);
+
+    $response = $this->get(route('plan-calendar-view.export.xlsx', ['month' => '2026-11']));
+
+    $response->assertOk();
+
+    $path = tempnam(sys_get_temp_dir(), 'plan');
+    file_put_contents($path, $response->streamedContent());
+
+    $row = IOFactory::load($path)->getActiveSheet()->rangeToArray('A1:F1')[0];
+    unlink($path);
+
+    expect($row)->toBe($headings);
+})->with([
+    'czech' => [Locale::Cs, ['Datum', 'Kategorie', 'Událost', 'Objekty', 'Operátoři', 'Technici']],
+    'english' => [Locale::En, ['Date', 'Category', 'Event', 'Objects', 'Operators', 'Technics']],
+]);

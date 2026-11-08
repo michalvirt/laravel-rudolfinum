@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountPasswordController;
+use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ColorSchemeController;
@@ -29,6 +30,9 @@ use App\Http\Controllers\PlanImportRunController;
 use App\Http\Controllers\PlanImportTabsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePasswordController;
+use App\Http\Controllers\ReportAdminController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -45,6 +49,16 @@ Route::middleware('auth')->group(function () {
     Route::put('/color-scheme', ColorSchemeController::class)->name('color-scheme.update');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfilePasswordController::class, 'update'])->name('profile.password.update');
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::put('/reports/order', ReportOrderController::class)
+        ->middleware('can:'.Permission::ManageReports->value)
+        ->name('reports.order');
+    Route::put('/reports/{report}/admin', [ReportAdminController::class, 'update'])
+        ->middleware('can:'.Permission::ManageReports->value)
+        ->name('reports.admin.update');
+    Route::put('/reports/{report}', [ReportController::class, 'update'])->name('reports.update');
 
     Route::get('/calendar', CalendarController::class)
         ->middleware('can:'.Permission::ViewCalendar->value)
@@ -123,6 +137,8 @@ Route::middleware('auth')->group(function () {
             ->only(['index', 'store', 'update', 'destroy']);
         Route::put('/accounts/{account}/password', [AccountPasswordController::class, 'update'])
             ->name('accounts.password.update');
+        Route::put('/accounts/{account}/status', [AccountStatusController::class, 'update'])
+            ->name('accounts.status.update');
         Route::put('/permission-groups/{permissionGroup}/notification-permissions', PermissionGroupNotificationPermissionController::class)
             ->name('permission-groups.notification-permissions.update');
     });

@@ -6,6 +6,7 @@ export type Permission =
     | 'plan-calendar.edit'
     | 'plan-categories.manage'
     | 'email-notifications.manage'
+    | 'reports.manage'
     | 'importGoogleSheet.notification'
     | 'planEventChange.notification'
     | 'planAvailabilityRemoved.notification';

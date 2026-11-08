@@ -58,7 +58,7 @@ class SavePlanImportRequest extends FormRequest
                 'max:100',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if (! is_string($value) || ! CronExpression::isValidExpression($value)) {
-                        $fail('The cron expression is not valid.');
+                        $fail(__('validation.import.cron'));
                     }
                 },
             ],

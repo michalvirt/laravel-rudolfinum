@@ -80,7 +80,13 @@ class EmailNotificationController extends Controller
             'options' => [
                 'sendModes' => array_column(EmailNotificationSendMode::cases(), 'value'),
                 'languages' => array_column(EmailNotificationLanguage::cases(), 'value'),
-                'permissions' => array_column(Permission::cases(), 'value'),
+                'permissions' => array_map(
+                    fn (Permission $permission): array => [
+                        'value' => $permission->value,
+                        'label' => $permission->label(),
+                    ],
+                    Permission::cases(),
+                ),
             ],
         ]);
     }
@@ -92,7 +98,7 @@ class EmailNotificationController extends Controller
     {
         $emailNotificationLog->delete();
 
-        Inertia::flash('success', "Notification for {$emailNotificationLog->receiver_email} was deleted.");
+        Inertia::flash('success', __('flash.notification.deleted', ['email' => $emailNotificationLog->receiver_email]));
 
         return back();
     }

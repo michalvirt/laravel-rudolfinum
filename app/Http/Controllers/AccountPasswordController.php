@@ -30,7 +30,7 @@ class AccountPasswordController extends Controller
                 ->delete();
         }
 
-        Inertia::flash('success', "Password of {$account->fullName()} was reset.");
+        Inertia::flash('success', __('flash.account.password_reset', ['name' => $account->fullName()]));
 
         return back();
     }

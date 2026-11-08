@@ -34,7 +34,7 @@ class ImportGoogleSheet extends Command
                 ->filter(fn (GoogleSheetImportSetting $setting): bool => $setting->isImportDue());
 
         if (filled($this->argument('import')) && $imports->isEmpty()) {
-            $this->error('The import does not exist.');
+            $this->error(__('commands.import.missing'));
 
             return self::FAILURE;
         }

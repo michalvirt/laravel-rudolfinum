@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { planCalendarLandscapeMedia as landscape } from '@/hooks/use-plan-calendar-landscape';
+import { type TranslationKey, useTranslation } from '@/hooks/use-translation';
 import type { PlanAssignmentField } from '@/types';
 
 /**
@@ -23,24 +24,36 @@ const gridGap = 8;
  */
 const inlineLabelMinWidth = 260;
 
+type StaffRowId = 'operators' | 'engineers';
+
+const rowLabelKeys = {
+    operators: 'plan_staff.operators',
+    engineers: 'plan_staff.engineers',
+} as const satisfies Record<StaffRowId, TranslationKey>;
+
+const fieldLabelKeys = {
+    operators: 'plan_staff.operator',
+    engineers: 'plan_staff.engineer',
+} as const satisfies Record<StaffRowId, TranslationKey>;
+
 export const assignmentRows: {
-    label: string;
-    fields: { field: PlanAssignmentField; label: string }[];
+    id: StaffRowId;
+    fields: { field: PlanAssignmentField; n: '1' | '2' | '3' }[];
 }[] = [
     {
-        label: 'Operators',
+        id: 'operators',
         fields: [
-            { field: 'operator_1', label: 'Operator 1' },
-            { field: 'operator_2', label: 'Operator 2' },
-            { field: 'operator_3', label: 'Operator 3' },
+            { field: 'operator_1', n: '1' },
+            { field: 'operator_2', n: '2' },
+            { field: 'operator_3', n: '3' },
         ],
     },
     {
-        label: 'Engineers',
+        id: 'engineers',
         fields: [
-            { field: 'engineer_1', label: 'Engineer 1' },
-            { field: 'engineer_2', label: 'Engineer 2' },
-            { field: 'engineer_3', label: 'Engineer 3' },
+            { field: 'engineer_1', n: '1' },
+            { field: 'engineer_2', n: '2' },
+            { field: 'engineer_3', n: '3' },
         ],
     },
 ];
@@ -71,6 +84,7 @@ export function PlanStaffGrid({
     columnMinWidth?: number;
     isFieldEmpty?: (field: PlanAssignmentField) => boolean;
 }) {
+    const { t } = useTranslation();
     const wideMinWidth =
         (showRowLabels ? rowLabelWidth + gridGap : 0) +
         3 * columnMinWidth +
@@ -94,8 +108,9 @@ export function PlanStaffGrid({
                 }}
             >
                 {assignmentRows
-                    .filter((row) => showEngineers || row.label !== 'Engineers')
+                    .filter((row) => showEngineers || row.id !== 'engineers')
                     .map((row, rowIndex) => {
+                        const rowLabel = t(rowLabelKeys[row.id]);
                         const isRowEmpty =
                             isFieldEmpty !== undefined &&
                             row.fields.every(({ field }) =>
@@ -103,7 +118,7 @@ export function PlanStaffGrid({
                             );
 
                         return (
-                            <Fragment key={row.label}>
+                            <Fragment key={row.id}>
                                 {showRowLabels && (
                                     <Typography
                                         variant="caption"
@@ -121,54 +136,64 @@ export function PlanStaffGrid({
                                             [wide]: { mt: 0 },
                                         }}
                                     >
-                                        {row.label}
+                                        {rowLabel}
                                     </Typography>
                                 )}
-                                {row.fields.map(({ field, label }, index) => (
-                                    <Box
-                                        key={field}
-                                        sx={{
-                                            minWidth: 0,
-                                            [stacked]: {
-                                                display:
-                                                    isFieldEmpty?.(field) ===
-                                                        true &&
-                                                    !(isRowEmpty && index === 0)
-                                                        ? 'none'
-                                                        : 'flex',
-                                                flexDirection: 'column',
-                                                [inline]: {
-                                                    flexDirection: 'row',
-                                                    columnGap: 1,
-                                                    alignItems: 'baseline',
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {showFieldLabels && (
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    color: 'inherit',
-                                                    opacity: 0.7,
-                                                    lineHeight: 'inherit',
-                                                    flex: '0 0 auto',
+                                {row.fields.map(({ field, n }, index) => {
+                                    const label = t(fieldLabelKeys[row.id], {
+                                        n,
+                                    });
+
+                                    return (
+                                        <Box
+                                            key={field}
+                                            sx={{
+                                                minWidth: 0,
+                                                [stacked]: {
+                                                    display:
+                                                        isFieldEmpty?.(
+                                                            field,
+                                                        ) === true &&
+                                                        !(
+                                                            isRowEmpty &&
+                                                            index === 0
+                                                        )
+                                                            ? 'none'
+                                                            : 'flex',
+                                                    flexDirection: 'column',
                                                     [inline]: {
-                                                        width: 80,
+                                                        flexDirection: 'row',
+                                                        columnGap: 1,
+                                                        alignItems: 'baseline',
                                                     },
-                                                    [wide]: {
-                                                        display: 'none',
-                                                    },
-                                                }}
-                                            >
-                                                {label}
-                                            </Typography>
-                                        )}
-                                        <Box sx={{ minWidth: 0, flex: 1 }}>
-                                            {renderField(field, label)}
+                                                },
+                                            }}
+                                        >
+                                            {showFieldLabels && (
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        color: 'inherit',
+                                                        opacity: 0.7,
+                                                        lineHeight: 'inherit',
+                                                        flex: '0 0 auto',
+                                                        [inline]: {
+                                                            width: 80,
+                                                        },
+                                                        [wide]: {
+                                                            display: 'none',
+                                                        },
+                                                    }}
+                                                >
+                                                    {label}
+                                                </Typography>
+                                            )}
+                                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                                                {renderField(field, label)}
+                                            </Box>
                                         </Box>
-                                    </Box>
-                                ))}
+                                    );
+                                })}
                             </Fragment>
                         );
                     })}

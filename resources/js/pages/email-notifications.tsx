@@ -34,6 +34,7 @@ import PageContainer from '@/components/page-container';
 import PageHeader from '@/components/page-header';
 import ResponsiveDialog from '@/components/responsive-dialog';
 import ResponsiveTable from '@/components/responsive-table';
+import { type TranslationKey, useTranslation } from '@/hooks/use-translation';
 import {
     destroy,
     index,
@@ -81,7 +82,7 @@ type EmailNotificationsProps = {
     options: {
         sendModes: string[];
         languages: string[];
-        permissions: string[];
+        permissions: { value: string; label: string }[];
     };
 };
 
@@ -97,15 +98,11 @@ const stateColors: Record<NotificationState, 'success' | 'error' | 'default'> =
         pending: 'default',
     };
 
-const sendModeLabels: Record<string, string> = {
-    immediate: 'Immediately after the action',
-    batch: 'In a batch every few minutes',
-};
-
-const languageLabels: Record<string, string> = {
-    en: 'English',
-    cs: 'Czech',
-};
+const stateLabelKeys = {
+    sent: 'notifications.state.sent',
+    failed: 'notifications.state.failed',
+    pending: 'notifications.state.pending',
+} as const satisfies Record<NotificationState, TranslationKey>;
 
 function ActionChip({
     actionSetting,
@@ -126,12 +123,6 @@ function ActionChip({
     );
 }
 
-function describeSending(actionSetting: ActionSetting): string {
-    return actionSetting.send_mode === 'batch'
-        ? `In a batch every ${actionSetting.batch_interval_minutes} min`
-        : (sendModeLabels[actionSetting.send_mode] ?? actionSetting.send_mode);
-}
-
 function ActionSettingsList({
     actionSettings,
     onEdit,
@@ -139,6 +130,34 @@ function ActionSettingsList({
     actionSettings: ActionSetting[];
     onEdit: (actionSetting: ActionSetting) => void;
 }) {
+    const { t } = useTranslation();
+
+    const describeSending = (actionSetting: ActionSetting): string => {
+        if (actionSetting.send_mode === 'batch') {
+            return t('notifications.batch_every', {
+                count: actionSetting.batch_interval_minutes,
+            });
+        }
+
+        if (actionSetting.send_mode === 'immediate') {
+            return t('notifications.send.immediate');
+        }
+
+        return actionSetting.send_mode;
+    };
+
+    const languageName = (language: string): string => {
+        if (language === 'en') {
+            return t('notifications.language.en');
+        }
+
+        if (language === 'cs') {
+            return t('notifications.language.cs');
+        }
+
+        return language;
+    };
+
     const toggle = (actionSetting: ActionSetting, isEnabled: boolean) =>
         router.put(
             EmailNotificationActionSettingController(actionSetting.id).url,
@@ -158,7 +177,7 @@ function ActionSettingsList({
     return (
         <Paper variant="outlined" sx={{ mb: 2 }}>
             <Typography variant="h6" component="h2" sx={{ p: 2, pb: 0 }}>
-                Notifications
+                {t('notifications.section')}
             </Typography>
             <List>
                 {actionSettings.map((actionSetting) => (
@@ -190,7 +209,12 @@ function ActionSettingsList({
                                 }
                                 slotProps={{
                                     input: {
-                                        'aria-label': `Enable ${actionSetting.label}`,
+                                        'aria-label': t(
+                                            'notifications.enable',
+                                            {
+                                                label: actionSetting.label,
+                                            },
+                                        ),
                                     },
                                 }}
                             />
@@ -207,7 +231,7 @@ function ActionSettingsList({
                             secondary={
                                 actionSetting.send_mode === 'batch' ? (
                                     <>
-                                        Last batch sent:{' '}
+                                        {t('notifications.last_batch')}{' '}
                                         <LocalDateTime
                                             value={
                                                 actionSetting.last_batch_sent_at
@@ -218,14 +242,15 @@ function ActionSettingsList({
                             }
                         />
                         <Typography sx={{ gridArea: 'language' }}>
-                            {languageLabels[actionSetting.language] ??
-                                actionSetting.language}
+                            {languageName(actionSetting.language)}
                         </Typography>
                         <Box sx={{ gridArea: 'edit' }}>
-                            <Tooltip title="Edit">
+                            <Tooltip title={t('common.edit')}>
                                 <IconButton
                                     edge="end"
-                                    aria-label={`Edit ${actionSetting.label}`}
+                                    aria-label={t('notifications.edit_of', {
+                                        label: actionSetting.label,
+                                    })}
                                     onClick={() => onEdit(actionSetting)}
                                 >
                                     <EditIcon />
@@ -255,6 +280,31 @@ function ActionSettingDialog({
     const [fontColor, setFontColor] = useState(actionSetting.font_color);
     const [sendMode, setSendMode] = useState(actionSetting.send_mode);
     const [isEnabled, setIsEnabled] = useState(actionSetting.is_enabled);
+    const { t } = useTranslation();
+
+    const sendModeLabel = (mode: string): string => {
+        if (mode === 'immediate') {
+            return t('notifications.send.immediate');
+        }
+
+        if (mode === 'batch') {
+            return t('notifications.send.batch');
+        }
+
+        return mode;
+    };
+
+    const languageName = (language: string): string => {
+        if (language === 'en') {
+            return t('notifications.language.en');
+        }
+
+        if (language === 'cs') {
+            return t('notifications.language.cs');
+        }
+
+        return language;
+    };
 
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
@@ -266,12 +316,14 @@ function ActionSettingDialog({
             >
                 {({ errors, processing }) => (
                     <>
-                        <DialogTitle>Edit notification</DialogTitle>
+                        <DialogTitle>
+                            {t('notifications.edit_title')}
+                        </DialogTitle>
                         <DialogContent>
                             <Stack spacing={2} sx={{ pt: 1 }}>
                                 <TextField
                                     name="label"
-                                    label="Name of the action"
+                                    label={t('notifications.action_name')}
                                     value={label}
                                     onChange={(event) =>
                                         setLabel(event.target.value)
@@ -289,7 +341,7 @@ function ActionSettingDialog({
                                     <TextField
                                         name="background_color"
                                         type="color"
-                                        label="Background color"
+                                        label={t('categories.background_color')}
                                         value={backgroundColor}
                                         onChange={(event) =>
                                             setBackgroundColor(
@@ -307,7 +359,7 @@ function ActionSettingDialog({
                                     <TextField
                                         name="font_color"
                                         type="color"
-                                        label="Font color"
+                                        label={t('categories.font_color')}
                                         value={fontColor}
                                         onChange={(event) =>
                                             setFontColor(event.target.value)
@@ -330,11 +382,11 @@ function ActionSettingDialog({
                                         variant="body2"
                                         sx={{ color: 'text.secondary' }}
                                     >
-                                        Preview
+                                        {t('common.preview')}
                                     </Typography>
                                     <Chip
                                         size="small"
-                                        label={label || 'Name'}
+                                        label={label || t('common.name')}
                                         sx={{
                                             bgcolor: backgroundColor,
                                             color: fontColor,
@@ -344,7 +396,7 @@ function ActionSettingDialog({
                                 <TextField
                                     select
                                     name="send_mode"
-                                    label="Sending"
+                                    label={t('notifications.sending')}
                                     value={sendMode}
                                     onChange={(event) =>
                                         setSendMode(event.target.value)
@@ -355,14 +407,14 @@ function ActionSettingDialog({
                                 >
                                     {options.sendModes.map((mode) => (
                                         <option key={mode} value={mode}>
-                                            {sendModeLabels[mode] ?? mode}
+                                            {sendModeLabel(mode)}
                                         </option>
                                     ))}
                                 </TextField>
                                 <TextField
                                     name="batch_interval_minutes"
                                     type="number"
-                                    label="Batch interval (minutes)"
+                                    label={t('notifications.batch_interval')}
                                     defaultValue={
                                         actionSetting.batch_interval_minutes
                                     }
@@ -387,7 +439,7 @@ function ActionSettingDialog({
                                 <TextField
                                     select
                                     name="language"
-                                    label="Template language"
+                                    label={t('notifications.template_language')}
                                     defaultValue={actionSetting.language}
                                     slotProps={{ select: { native: true } }}
                                     error={Boolean(errors.language)}
@@ -395,15 +447,16 @@ function ActionSettingDialog({
                                 >
                                     {options.languages.map((language) => (
                                         <option key={language} value={language}>
-                                            {languageLabels[language] ??
-                                                language}
+                                            {languageName(language)}
                                         </option>
                                     ))}
                                 </TextField>
                                 <TextField
                                     select
                                     name="receiver_permission"
-                                    label="Receiver permission"
+                                    label={t(
+                                        'notifications.receiver_permission',
+                                    )}
                                     defaultValue={
                                         actionSetting.receiver_permission
                                     }
@@ -411,15 +464,15 @@ function ActionSettingDialog({
                                     error={Boolean(errors.receiver_permission)}
                                     helperText={
                                         errors.receiver_permission ??
-                                        'Users whose permission group has this permission receive the notification'
+                                        t('notifications.receiver_help')
                                     }
                                 >
                                     {options.permissions.map((permission) => (
                                         <option
-                                            key={permission}
-                                            value={permission}
+                                            key={permission.value}
+                                            value={permission.value}
                                         >
-                                            {permission}
+                                            {permission.label}
                                         </option>
                                     ))}
                                 </TextField>
@@ -439,18 +492,20 @@ function ActionSettingDialog({
                                             }
                                         />
                                     }
-                                    label="Enabled"
+                                    label={t('common.enabled')}
                                 />
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={onClose}>Cancel</Button>
+                            <Button onClick={onClose}>
+                                {t('common.cancel')}
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
                                 disabled={processing}
                             >
-                                Save
+                                {t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -467,12 +522,14 @@ function NotificationBodyDialog({
     notification: Notification;
     onClose: () => void;
 }) {
+    const { t } = useTranslation();
+
     return (
         <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
             <DialogTitle>{notification.subject}</DialogTitle>
             <DialogContent>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    To: {notification.receiver_email}
+                    {t('notifications.to')} {notification.receiver_email}
                 </Typography>
                 <Typography
                     component="pre"
@@ -486,12 +543,12 @@ function NotificationBodyDialog({
                 </Typography>
                 {notification.error_message && (
                     <Typography color="error" sx={{ mt: 2 }}>
-                        Error: {notification.error_message}
+                        {t('notifications.error')} {notification.error_message}
                     </Typography>
                 )}
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Close</Button>
+                <Button onClick={onClose}>{t('common.close')}</Button>
             </DialogActions>
         </ResponsiveDialog>
     );
@@ -505,6 +562,7 @@ export default function EmailNotifications({
     actionSettings,
     options,
 }: EmailNotificationsProps) {
+    const { t } = useTranslation();
     const [dialog, setDialog] = useState<DialogState | null>(null);
     const closeDialog = () => setDialog(null);
 
@@ -513,9 +571,9 @@ export default function EmailNotifications({
 
     return (
         <>
-            <Head title="Email notifications" />
+            <Head title={t('nav.email_notifications')} />
             <PageContainer>
-                <PageHeader title="Email notifications" />
+                <PageHeader title={t('nav.email_notifications')} />
 
                 <ActionSettingsList
                     actionSettings={actionSettings}
@@ -538,20 +596,28 @@ export default function EmailNotifications({
                         exclusive
                         size="small"
                         value={state}
-                        aria-label="Filter by sending state"
+                        aria-label={t('notifications.filter_state')}
                         onChange={(_event, value: string | null) =>
                             value !== null && visit({ state: value })
                         }
                     >
-                        <ToggleButton value="all">All</ToggleButton>
+                        <ToggleButton value="all">
+                            {t('common.all')}
+                        </ToggleButton>
                         <ToggleButton value="sent">
-                            Sent ({counts.sent})
+                            {t('notifications.filter.sent', {
+                                count: counts.sent,
+                            })}
                         </ToggleButton>
                         <ToggleButton value="failed">
-                            Failed ({counts.failed})
+                            {t('notifications.filter.failed', {
+                                count: counts.failed,
+                            })}
                         </ToggleButton>
                         <ToggleButton value="pending">
-                            Pending ({counts.pending})
+                            {t('notifications.filter.pending', {
+                                count: counts.pending,
+                            })}
                         </ToggleButton>
                     </ToggleButtonGroup>
                     <Stack direction="row" spacing={1}>
@@ -566,7 +632,7 @@ export default function EmailNotifications({
                                 )
                             }
                         >
-                            Send pending now
+                            {t('notifications.send_pending')}
                         </Button>
                         <Button
                             variant="outlined"
@@ -580,7 +646,7 @@ export default function EmailNotifications({
                                 )
                             }
                         >
-                            Resend all failed
+                            {t('notifications.resend_failed')}
                         </Button>
                     </Stack>
                 </Stack>
@@ -590,11 +656,11 @@ export default function EmailNotifications({
                     rows={notifications}
                     getRowKey={(notification) => notification.id}
                     minWidth={980}
-                    emptyMessage="No notifications yet."
+                    emptyMessage={t('notifications.none')}
                     columns={[
                         {
                             key: 'created',
-                            header: 'Created',
+                            header: t('notifications.columns.created'),
                             noWrap: true,
                             render: (notification) => (
                                 <LocalDateTime
@@ -604,7 +670,7 @@ export default function EmailNotifications({
                         },
                         {
                             key: 'action',
-                            header: 'Action',
+                            header: t('notifications.columns.action'),
                             render: (notification) => (
                                 <ActionChip
                                     actionSetting={actionSettings.find(
@@ -618,24 +684,26 @@ export default function EmailNotifications({
                         },
                         {
                             key: 'receiver',
-                            header: 'Receiver',
+                            header: t('notifications.columns.receiver'),
                             render: (notification) =>
                                 notification.receiver_email,
                         },
                         {
                             key: 'subject',
-                            header: 'Subject',
+                            header: t('notifications.columns.subject'),
                             render: (notification) => notification.subject,
                         },
                         {
                             key: 'state',
-                            header: 'State',
+                            header: t('notifications.columns.state'),
                             render: (notification) => (
                                 <Tooltip
                                     title={notification.error_message ?? ''}
                                 >
                                     <Chip
-                                        label={notification.state}
+                                        label={t(
+                                            stateLabelKeys[notification.state],
+                                        )}
                                         size="small"
                                         color={stateColors[notification.state]}
                                     />
@@ -644,7 +712,7 @@ export default function EmailNotifications({
                         },
                         {
                             key: 'last-attempt',
-                            header: 'Last attempt',
+                            header: t('notifications.columns.last_attempt'),
                             noWrap: true,
                             render: (notification) => (
                                 <>
@@ -660,18 +728,22 @@ export default function EmailNotifications({
                     actions={[
                         {
                             key: 'show',
-                            label: 'Show the email',
+                            label: t('notifications.show'),
                             ariaLabel: (notification) =>
-                                `Show ${notification.subject}`,
+                                t('notifications.show_of', {
+                                    subject: notification.subject,
+                                }),
                             icon: <VisibilityIcon />,
                             onClick: (notification) =>
                                 setDialog({ type: 'view', notification }),
                         },
                         {
                             key: 'send',
-                            label: 'Send now',
+                            label: t('notifications.send_now'),
                             ariaLabel: (notification) =>
-                                `Send ${notification.subject}`,
+                                t('notifications.send_of', {
+                                    subject: notification.subject,
+                                }),
                             icon: <SendIcon />,
                             color: 'primary',
                             isHidden: (notification) =>
@@ -685,9 +757,11 @@ export default function EmailNotifications({
                         },
                         {
                             key: 'delete',
-                            label: 'Delete',
+                            label: t('common.delete'),
                             ariaLabel: (notification) =>
-                                `Delete ${notification.subject}`,
+                                t('notifications.delete_of', {
+                                    subject: notification.subject,
+                                }),
                             icon: <DeleteIcon />,
                             color: 'error',
                             onClick: (notification) =>
@@ -729,12 +803,13 @@ export default function EmailNotifications({
             )}
             {dialog?.type === 'delete' && (
                 <ConfirmDeleteDialog
-                    title="Delete notification"
+                    title={t('notifications.delete_title')}
                     form={destroy.form(dialog.notification.id)}
                     onClose={closeDialog}
                 >
-                    Delete the notification for{' '}
-                    {dialog.notification.receiver_email}? This cannot be undone.
+                    {t('notifications.delete_confirm', {
+                        email: dialog.notification.receiver_email,
+                    })}
                 </ConfirmDeleteDialog>
             )}
 

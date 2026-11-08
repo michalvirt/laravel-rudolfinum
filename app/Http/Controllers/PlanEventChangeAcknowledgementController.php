@@ -16,7 +16,7 @@ class PlanEventChangeAcknowledgementController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($planEvent->isAssignedTo($user), 403, 'Only a user assigned to the event can acknowledge its change.');
+        abort_unless($planEvent->isAssignedTo($user), 403, __('flash.event.acknowledge_forbidden'));
 
         if ($planEvent->original_text_changed) {
             $planEvent->changeAcknowledgedBy()->syncWithoutDetaching([$user->id]);
