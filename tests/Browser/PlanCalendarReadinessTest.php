@@ -59,7 +59,8 @@ test('it shows who is ready to work on each day of the month', function () {
     JS
     );
 
-    expect($table['headers'])->toBe(['Date', 'Day', 'Event title', 'Description', 'Eva Malá', 'Jan Novák'])
+    expect($table['headers'])->toBe(['Date', 'Day', 'Event title', 'Eva Malá', 'Jan Novák'])
+        ->and($table['description'])->toBeNull()
         ->and($table['weekday'])->toBe('Tuesday')
         ->and($table['title'])->toBe("19:30 Koncert\n10:00 Zkouška")
         ->and($table['emptyTitle'])->toBe('')

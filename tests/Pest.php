@@ -27,12 +27,17 @@ pest()->extend(TestCase::class)
 | the "browser" group. The default test run does not include them, because phpunit.xml lists only
 | the "Unit" and "Feature" directories. Run them with "composer test:browser" (phpunit.browser.xml).
 |
+| The plugin waits five seconds. A full run sometimes needs longer for one navigation, so the
+| timeout is ten seconds. A shorter wait fails a test that passes on its own.
+|
 */
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->group('browser')
     ->in('Browser');
+
+pest()->browser()->timeout(10000);
 
 /*
 |--------------------------------------------------------------------------

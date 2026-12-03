@@ -10,7 +10,10 @@ import {
 } from '@/components/plan-object-chip';
 import { ReadyToWorkChip } from '@/components/ready-to-work';
 import TodayButton from '@/components/today-button';
-import { useCalendarGrid } from '@/hooks/use-calendar-grid';
+import {
+    calendarGridMedia,
+    calendarGridQuery,
+} from '@/hooks/use-calendar-grid';
 import { useTranslation } from '@/hooks/use-translation';
 import { calendar } from '@/routes';
 import type { PlanCategory } from '@/types';
@@ -100,7 +103,14 @@ function CalendarGrid({
     weeks,
 }: Pick<PlanCalendarProps, 'weekdays' | 'weeks'>) {
     return (
-        <Paper variant="outlined" data-testid="calendar-grid">
+        <Paper
+            variant="outlined"
+            data-testid="calendar-grid"
+            sx={{
+                display: 'none',
+                [calendarGridMedia]: { display: 'block' },
+            }}
+        >
             <Box
                 sx={{
                     display: 'grid',
@@ -176,11 +186,37 @@ function CalendarList({
         .filter((day) => day.isCurrentMonth);
 
     useEffect(() => {
-        todayRef.current?.scrollIntoView({ block: 'center' });
+        const today = todayRef.current;
+
+        if (today === null) {
+            return;
+        }
+
+        // Both layouts stay mounted. Scroll only while the list is actually
+        // shown, including after a viewport change from the grid.
+        const scrollTodayIntoView = (): void => {
+            if (today.getClientRects().length === 0) {
+                return;
+            }
+
+            today.scrollIntoView({ block: 'center' });
+        };
+
+        scrollTodayIntoView();
+
+        const media = window.matchMedia(calendarGridQuery);
+        media.addEventListener('change', scrollTodayIntoView);
+
+        return () => {
+            media.removeEventListener('change', scrollTodayIntoView);
+        };
     }, []);
 
     return (
-        <Paper variant="outlined">
+        <Paper
+            variant="outlined"
+            sx={{ [calendarGridMedia]: { display: 'none' } }}
+        >
             <Box
                 component="ol"
                 data-testid="calendar-list"
@@ -251,7 +287,6 @@ export default function Calendar({
     weekdays,
     weeks,
 }: PlanCalendarProps) {
-    const isGrid = useCalendarGrid();
     const { t } = useTranslation();
 
     return (
@@ -309,11 +344,8 @@ export default function Calendar({
                     />
                 </Stack>
 
-                {isGrid ? (
-                    <CalendarGrid weekdays={weekdays} weeks={weeks} />
-                ) : (
-                    <CalendarList weekdays={weekdays} weeks={weeks} />
-                )}
+                <CalendarGrid weekdays={weekdays} weeks={weeks} />
+                <CalendarList weekdays={weekdays} weeks={weeks} />
             </PageContainer>
         </>
     );
