@@ -26,8 +26,10 @@ The application is a server-driven SPA: Laravel renders pages through Inertia, R
 | Area                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Authentication       | Email and password login, rate limited (5 failed attempts per email and IP).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Accounts             | Administrators create, edit and delete accounts, assign a permission group and reset passwords.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Permissions          | Access is controlled by ten permissions (seven open pages and actions, three only make a user receive an email notification) bundled into permission groups and enforced with Laravel gates on every route.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Accounts             | Administrators create, edit, enable, disable and delete accounts, assign a permission group and reset passwords. A disabled account cannot sign in and loses its sessions; only a disabled account can be deleted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Permissions          | Access is controlled by eleven permissions (eight open pages and actions, three only make a user receive an email notification) bundled into permission groups and enforced with Laravel gates on every route.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Languages            | Czech (default) and English. Every user chooses a language in the profile dialog; the frontend dictionary is `lang/{cs,en}.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Reports              | Every signed-in user reports bugs and requests features on `/reports` and edits their own reports. Users with `reports.manage` order the list by drag and drop, set the status (to do, in progress, waiting, done, rejected) and write administrator notes that nobody else sees.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Responsive UI        | The whole UI works on phones, tablets and desktop, portrait and landscape (minimum width 360px): a navigation drawer below `md`, full-screen dialogs below `sm`, tables that become cards on phones, a month list instead of the 7-column grid on narrow or portrait screens, and a sticky action bar on the plan edit page. Every user chooses a colour scheme (light, dark or system) in the profile dialog on `/`; the app bar (desktop) and the drawer (mobile) have a quick light/dark toggle that lasts for the session. Guests always see the light theme. See [`docs/responsive-design-plan.md`](docs/responsive-design-plan.md).                                                                                                                                                                                                                                                                                                             |
 | Calendar             | Plain month calendar (Monday based) with month navigation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Plan calendar view   | Read-only list of every day of a month with its events, objects and (optionally) staff. Users mark the days they have time to work. A "My events / All events" toggle (kept in the session) filters the list: Administrators and Planners start with all events, everybody else with their own, and all events are shown with a notice when the user has none in the month. The "Ready to work" checkbox is open for today and every later day; clearing it asks for a confirmation and, when the user was assigned to events of that day, removes the user from them and notifies the Planners and Administrators. The month can be downloaded as XLSX or PDF from the Export menu (all events of the month).                                                                                                                                                                                                                                        |
@@ -141,6 +143,7 @@ The notification permissions (values ending with `.notification`, `Permission::n
 | `plan-import.manage`                   | Manage Google Sheets imports and accept changes.                                                                                                                                                                 |
 | `accounts.manage`                      | Manage accounts and reset passwords.                                                                                                                                                                             |
 | `email-notifications.manage`           | Manage the email notification log and settings.                                                                                                                                                                  |
+| `reports.manage`                       | Order reports, edit any report, set its status and write administrator notes. Deleting another user's report needs membership of the Administrators group.                                                       |
 | `importGoogleSheet.notification`       | Default permission to receive the email notification after every Google Sheets import (changeable per notification).                                                                                             |
 | `planEventChange.notification`         | Default permission to receive the email notification when an accepted import change alters a day the user is assigned to as operator or engineer in a month shown in the plan calendar view. Every group has it. |
 | `planAvailabilityRemoved.notification` | Default permission to receive the email notification when a user clears a "Ready to work" day and is removed from the events of that day. Planners and Administrators have it.                                   |
@@ -149,13 +152,13 @@ Seeded groups (`PermissionGroupFactory`):
 
 | Group          | Permissions                                                                                                                         |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Administrators | all ten                                                                                                                             |
+| Administrators | all eleven                                                                                                                          |
 | Planners       | `calendar.view`, `plan-calendar.view`, `plan-calendar.edit`, `planEventChange.notification`, `planAvailabilityRemoved.notification` |
 | Viewers        | `calendar.view`, `plan-calendar.view`, `planEventChange.notification`                                                               |
 
 The authenticated user and permission values are shared with every page as the `auth` Inertia prop, and the navigation in `resources/js/layouts/app-layout.tsx` is filtered by them.
 
-In production, `Password::defaults()` requires 12+ characters with mixed case, letters, numbers, symbols and not being compromised. Elsewhere, Laravel's default rules apply.
+In production, `Password::defaults()` requires at least 8 characters with mixed case, letters and numbers (the symbols and breached-password rules are commented out in `AppServiceProvider`). Elsewhere, Laravel's default rules apply (at least 8 characters).
 
 ## Pages and routes
 
@@ -163,7 +166,8 @@ All routes live in `routes/web.php`. Pages are Inertia components in `resources/
 
 | URL                    | Page component        | Permission                   | Purpose                                                             |
 | ---------------------- | --------------------- | ---------------------------- | ------------------------------------------------------------------- |
-| `/`                    | `welcome`             | public                       | Home                                                                |
+| `/`                    | `welcome`             | signed in                    | Home, profile and password dialogs                                  |
+| `/reports`             | `reports`             | signed in                    | Bug reports and feature requests                                    |
 | `/login`               | `login`               | guest                        | Login form                                                          |
 | `/calendar`            | `calendar`            | `calendar.view`              | Month calendar                                                      |
 | `/plan-calendar-view`  | `plan-calendar-view`  | `plan-calendar.view`         | Month plan, availability, my/all events filter, XLSX and PDF export |
@@ -400,10 +404,14 @@ app/
   Console/Commands/
     ImportGoogleSheet.php                  google-sheet:import command
     SendEmailNotifications.php             email-notifications:send command
-  Enums/                                   Permission, ImportStatus, EmailNotification*
+  Enums/                                   Permission, PermissionGroupName, Locale, ColorScheme, ImportStatus,
+                                           PlanCalendarEventsFilter, Report*, EmailNotification*
   Http/
     Controllers/                           thin, mostly single-action controllers
-    Middleware/HandleInertiaRequests.php   shared props (auth, app name)
+    Middleware/
+      SetLocale.php                        language of the signed-in user (cs for guests)
+      EnsureAccountIsEnabled.php           signs out a disabled account
+      HandleInertiaRequests.php            shared props (auth, locale, translations, color scheme, app name)
     Requests/                              Form Requests: validation and cross-field rules
   Mail/EmailNotificationMail.php           plain text mail with a rendered subject and body
   Models/                                  UUID models with typed @property docs
@@ -411,27 +419,34 @@ app/
   Services/
     EmailNotifier.php                      create, send and resend email notifications
     GoogleSheetImporter.php                fetch, parse, diff and accept sheet rows
-    PlanCalendarBuilder.php                builds the month payload for the plan pages
-bootstrap/app.php                          routing, middleware, JSON exception rendering
+    PlanAvailabilityService.php            mark and clear "Ready to work" days
+    PlanCalendarBuilder.php                builds the month payload for the plan pages and the calendar
+    PlanCalendarExportTable.php            rows of the month export
+    PlanCalendarXlsxExporter.php           XLSX download (PhpSpreadsheet)
+    PlanCalendarPdfExporter.php            PDF download (dompdf)
+bootstrap/app.php                          routing, middleware, trusted proxies, JSON exception rendering
 config/services.php                        google_sheets defaults
 database/
-  factories/, seeders/, migrations/
-docs/                                      API reference, OpenAPI, Swagger UI, flow diagrams
-lang/{en,cs}/email_notifications.php       email notification templates
+  factories/, seeders/, migrations/        LoadTestSeeder seeds the data of the load test
+docs/                                      API reference, OpenAPI, Swagger UI, flow diagrams, plans and reports
+lang/{cs,en}.json                          frontend dictionary (shared with every page)
+lang/{cs,en}/*.php                         validation messages and email notification templates
 resources/js/
   pages/                                   Inertia pages (React + MUI)
-  components/, layouts/, types/
+  components/, hooks/, layouts/, types/
   routes/, actions/                        generated by Wayfinder (do not edit)
 resources/views/                           app.blade.php (Inertia root), mail/email-notification.blade.php
 routes/web.php                             all HTTP routes
 routes/console.php                         scheduler
 tests/Feature/                             Pest feature tests per area
+tests/Browser/                             Pest browser tests (Playwright)
+tests/Performance/load-test.mjs            load and security test (100 virtual users)
 ```
 
 Conventions worth knowing:
 
 - Validation lives in Form Requests, including multi-field rules (assignment conflicts, object ordering).
-- Controllers query Eloquent directly; the three services (`GoogleSheetImporter`, `PlanCalendarBuilder`, `EmailNotifier`) hold the non-trivial logic.
+- Controllers query Eloquent directly; the services in `app/Services` hold the non-trivial logic (import, notifications, availability, the month payload and its exports).
 - Mutating actions return `back()` with an Inertia flash message (`success` or `warning`). Failures are `ValidationException`s so the UI shows them next to the form.
 - Frontend code calls the backend through Wayfinder functions (`@/routes`, `@/actions`) instead of hardcoded URLs. Regenerate with `php artisan wayfinder:generate` (also done by the Vite plugin).
 
@@ -447,6 +462,23 @@ Feature tests cover authentication, permissions, accounts, notification permissi
 
 Browser tests (Pest with Playwright, `tests/Browser`) check the layout at phone, tablet and desktop sizes in portrait and landscape, the plan edit actions, the monthly calendar rule, the profile dialogs and the theme toggle. They run against the built assets, so run `npm run build` first, then `composer test:browser` (install Chromium once with `npx playwright install chromium`). The month export (XLSX and PDF) has no automated tests; check it by hand.
 
+### Load and security test
+
+`tests/Performance/load-test.mjs` (Node 22+, no dependencies) signs in 100 virtual users at once (5 administrators, 15 planners, 80 viewers) and lets each of them use the whole application like the Inertia client does, then runs security probes (authorization, CSRF, login throttling, mass assignment, stored XSS, malformed input, development endpoints). It creates and deletes data, so always run it against a disposable database:
+
+```bash
+touch database/loadtest.sqlite
+DB_DATABASE="$PWD/database/loadtest.sqlite" php artisan migrate:fresh --seed --seeder=LoadTestSeeder --force
+
+cd public && DB_DATABASE="$PWD/../database/loadtest.sqlite" APP_DEBUG=false MAIL_MAILER=array \
+  INERTIA_SSR_ENABLED=false INERTIA_DEVTOOLS_ENABLED=false PHP_CLI_SERVER_WORKERS=8 \
+  php -d opcache.enable_cli=1 -S 127.0.0.1:8123 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+
+node tests/Performance/load-test.mjs --base=http://127.0.0.1:8123 --users=100 --iterations=2 --ramp=20
+```
+
+Results go to `storage/app/load-test/`. The latest results and the problems found are in [`docs/performance-security-report.md`](docs/performance-security-report.md); the follow-up work is in [`docs/refactoring-plan.md`](docs/refactoring-plan.md).
+
 CI (`.github/workflows/tests.yml`) runs `composer setup` and `composer ci:check` on PHP 8.5 and Node 22 and, in a separate `browser` job, the browser tests (Chromium, built assets, screenshots uploaded on failure). Mark the `browser` job as a required status check in the branch protection rules so it blocks pull requests.
 
 ## Deployment notes
@@ -455,6 +487,7 @@ CI (`.github/workflows/tests.yml`) runs `composer setup` and `composer ci:check`
 - Run `php artisan migrate --force`. On an empty database it creates the Administrators, Planners and Viewers permission groups and a temporary administrator (`temporary@administrator.local`, other values overridable with `INITIAL_ADMIN_*`, see `config/initial-admin.php`). In production set `INITIAL_ADMIN_PASSWORD` (at least 12 characters) before the first migration, otherwise the migration fails instead of creating an account with the publicly known default `password`. Log in, create a real administrator and delete the temporary account. The plan categories are not created by a migration, add them on `/plan-categories` or seed `PlanEventCategorySeeder` once. Do not seed production with the demo users.
 - Add the scheduler cron entry shown above, or Google Sheet imports will never run automatically.
 - Use a strong `APP_KEY`, `APP_DEBUG=false` and keep `SESSION_DRIVER=database` if you rely on password resets signing users out.
+- Do not serve many concurrent users from SQLite in its default rollback journal mode: every request writes its session row, so requests queue behind one write lock. The load test was 2.7 times faster in WAL mode (`PRAGMA journal_mode=WAL`). The Docker setup uses MariaDB. See [`docs/performance-security-report.md`](docs/performance-security-report.md).
 - Laravel Cloud deployment is supported through the `deploying-to-cloud` skill in `.cursor/skills`.
 
 ### Docker deployment

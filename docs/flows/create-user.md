@@ -57,7 +57,7 @@ If the user lacks the permission the middleware answers `403`; a guest is redire
 | `permissions`         | optional list of notification permissions (values ending with `.notification`), no duplicates. Missing means none |
 | `password`            | required, must match `password_confirmation`, `Password::defaults()`                                              |
 
-`Password::defaults()` is Laravel's default (min 8) outside production. In production it requires at least 12 characters with mixed case, letters, numbers, symbols and not appearing in known data breaches.
+`Password::defaults()` is Laravel's default (min 8) outside production. In production it requires at least 8 characters with mixed case, letters and numbers (`AppServiceProvider`; the symbols and breached-password rules are commented out, see [`docs/performance-security-report.md`](../performance-security-report.md)).
 
 A user created **without** a permission group can log in but has no permissions (every protected page returns 403).
 
@@ -66,7 +66,7 @@ A user created **without** a permission group can log in but has no permissions 
 ```mermaid
 flowchart TD
     N([New account]) --> G{permission_group_id}
-    G -- Administrators --> A[All ten permissions]
+    G -- Administrators --> A[All eleven permissions]
     G -- Planners --> P[calendar.view<br/>plan-calendar.view<br/>plan-calendar.edit<br/>planEventChange.notification<br/>planAvailabilityRemoved.notification]
     G -- Viewers --> V[calendar.view<br/>plan-calendar.view<br/>planEventChange.notification]
     G -- none --> X[Login works,<br/>no page beyond home]

@@ -17,10 +17,8 @@ import {
     TableRow,
     Tooltip,
     Typography,
-    useMediaQuery,
 } from '@mui/material';
 import type { IconButtonProps } from '@mui/material';
-import type { Theme } from '@mui/material/styles';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { attentionBackground } from '@/components/attention-sx';
@@ -69,6 +67,8 @@ type ResponsiveTableProps<Row> = {
     footer?: ReactNode;
     /** The test id of the table or of the list of cards. */
     testId?: string;
+    /** Keep the actions column visible while the table scrolls sideways. */
+    pinActions?: boolean;
 };
 
 function CardActionsMenu<Row>({
@@ -164,217 +164,248 @@ export default function ResponsiveTable<Row>({
     isRowHighlighted,
     footer,
     testId,
+    pinActions = false,
 }: ResponsiveTableProps<Row>) {
     const { t } = useTranslation();
-    const isPhone = useMediaQuery((theme: Theme) =>
-        theme.breakpoints.down('sm'),
-    );
     const visibleActions = (row: Row) =>
         actions.filter((action) => !action.isHidden?.(row));
+    const pinnedActionSx = (theme: Theme) => {
+        const palette = (theme.vars ?? theme).palette;
 
-    if (isPhone) {
-        return (
-            <Stack
-                spacing={1.5}
-                data-testid={testId}
-                component="ul"
-                sx={{ m: 0, p: 0, listStyle: 'none' }}
-            >
-                {rows.length === 0 && (
+        return {
+            position: 'sticky',
+            right: 0,
+            zIndex: 1,
+            // Opaque paper hides columns scrolling underneath. The same overlay
+            // the row uses is painted on top, so the action cell follows the hover.
+            backgroundColor: palette.background.paper,
+            '.MuiTableBody-root .MuiTableRow-hover:hover &': {
+                backgroundImage: `linear-gradient(${palette.action.hover}, ${palette.action.hover})`,
+            },
+        };
+    };
+
+    const cards = (
+        <Stack
+            spacing={1.5}
+            component="ul"
+            sx={{
+                m: 0,
+                p: 0,
+                listStyle: 'none',
+                display: { sm: 'none' },
+            }}
+        >
+            {rows.length === 0 && (
+                <Paper variant="outlined" sx={{ p: 2, textAlign: 'center' }}>
+                    {emptyMessage}
+                </Paper>
+            )}
+            {rows.map((row) => {
+                const rowActions = visibleActions(row);
+
+                return (
                     <Paper
+                        key={getRowKey(row)}
+                        component="li"
                         variant="outlined"
-                        sx={{ p: 2, textAlign: 'center' }}
+                        data-testid="responsive-table-card"
+                        sx={{
+                            overflow: 'hidden',
+                            ...(isRowSelected?.(row) && {
+                                borderColor: 'primary.main',
+                                bgcolor: 'action.selected',
+                            }),
+                            ...(isRowHighlighted?.(row) && {
+                                bgcolor: attentionBackground,
+                            }),
+                        }}
                     >
-                        {emptyMessage}
-                    </Paper>
-                )}
-                {rows.map((row) => {
-                    const rowActions = visibleActions(row);
-
-                    return (
-                        <Paper
-                            key={getRowKey(row)}
-                            component="li"
-                            variant="outlined"
-                            data-testid="responsive-table-card"
+                        <Box
+                            component="dl"
                             sx={{
-                                overflow: 'hidden',
-                                ...(isRowSelected?.(row) && {
-                                    borderColor: 'primary.main',
-                                    bgcolor: 'action.selected',
-                                }),
-                                ...(isRowHighlighted?.(row) && {
-                                    bgcolor: attentionBackground,
-                                }),
+                                m: 0,
+                                p: 2,
+                                display: 'grid',
+                                gridTemplateColumns: 'minmax(0, 1fr)',
+                                rowGap: 1.5,
                             }}
                         >
+                            {columns.map((column) => (
+                                <Box key={column.key} sx={{ minWidth: 0 }}>
+                                    <Typography
+                                        component="dt"
+                                        variant="caption"
+                                        sx={{ color: 'text.secondary' }}
+                                    >
+                                        {column.header}
+                                    </Typography>
+                                    <Box
+                                        component="dd"
+                                        sx={{
+                                            m: 0,
+                                            overflowWrap: 'anywhere',
+                                        }}
+                                    >
+                                        {column.render(row)}
+                                    </Box>
+                                </Box>
+                            ))}
+                        </Box>
+                        {rowActions.length > 0 && (
                             <Box
-                                component="dl"
                                 sx={{
-                                    m: 0,
-                                    p: 2,
-                                    display: 'grid',
-                                    gridTemplateColumns: 'minmax(0, 1fr)',
-                                    rowGap: 1.5,
+                                    display: 'flex',
+                                    justifyContent: 'flex-end',
+                                    px: 1,
+                                    py: 0.5,
+                                    borderTop: 1,
+                                    borderColor: 'divider',
                                 }}
                             >
-                                {columns.map((column) => (
-                                    <Box key={column.key} sx={{ minWidth: 0 }}>
-                                        <Typography
-                                            component="dt"
-                                            variant="caption"
-                                            sx={{ color: 'text.secondary' }}
-                                        >
-                                            {column.header}
-                                        </Typography>
-                                        <Box
-                                            component="dd"
-                                            sx={{
-                                                m: 0,
-                                                overflowWrap: 'anywhere',
-                                            }}
-                                        >
-                                            {column.render(row)}
-                                        </Box>
-                                    </Box>
-                                ))}
+                                <CardActionsMenu
+                                    row={row}
+                                    actions={rowActions}
+                                />
                             </Box>
-                            {rowActions.length > 0 && (
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        justifyContent: 'flex-end',
-                                        px: 1,
-                                        py: 0.5,
-                                        borderTop: 1,
-                                        borderColor: 'divider',
-                                    }}
-                                >
-                                    <CardActionsMenu
-                                        row={row}
-                                        actions={rowActions}
-                                    />
-                                </Box>
-                            )}
-                        </Paper>
-                    );
-                })}
-                {footer}
-            </Stack>
-        );
-    }
+                        )}
+                    </Paper>
+                );
+            })}
+            {footer}
+        </Stack>
+    );
 
     return (
-        <TableContainer
-            component={Paper}
-            variant="outlined"
-            data-testid={testId}
-        >
-            <Table
-                sx={(theme) => ({
-                    minWidth,
-                    [theme.breakpoints.down('lg')]: {
-                        '& .MuiTableCell-root': { px: 1.5, py: 1 },
-                    },
-                })}
+        <Box data-testid={testId}>
+            {cards}
+            <TableContainer
+                component={Paper}
+                variant="outlined"
+                sx={{ display: { xs: 'none', sm: 'block' } }}
             >
-                <TableHead>
-                    <TableRow>
-                        {columns.map((column) => (
-                            <TableCell key={column.key}>
-                                {column.header}
-                            </TableCell>
-                        ))}
-                        {actions.length > 0 && (
-                            <TableCell align="right">
-                                {t('common.actions')}
-                            </TableCell>
-                        )}
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {rows.map((row) => (
-                        <TableRow
-                            key={getRowKey(row)}
-                            hover
-                            selected={isRowSelected?.(row) ?? false}
-                            sx={
-                                isRowHighlighted?.(row)
-                                    ? { bgcolor: attentionBackground }
-                                    : undefined
-                            }
-                        >
+                <Table
+                    sx={(theme) => ({
+                        minWidth,
+                        [theme.breakpoints.down('lg')]: {
+                            '& .MuiTableCell-root': { px: 1.5, py: 1 },
+                        },
+                    })}
+                >
+                    <TableHead>
+                        <TableRow>
                             {columns.map((column) => (
-                                <TableCell
-                                    key={column.key}
-                                    sx={
-                                        column.noWrap
-                                            ? { whiteSpace: 'nowrap' }
-                                            : column.maxWidth !== undefined
-                                              ? {
-                                                    maxWidth: column.maxWidth,
-                                                    overflowWrap: 'anywhere',
-                                                }
-                                              : undefined
-                                    }
-                                >
-                                    {column.render(row)}
+                                <TableCell key={column.key}>
+                                    {column.header}
                                 </TableCell>
                             ))}
                             {actions.length > 0 && (
                                 <TableCell
                                     align="right"
-                                    sx={{ whiteSpace: 'nowrap' }}
+                                    sx={pinActions ? pinnedActionSx : undefined}
                                 >
-                                    {visibleActions(row).map((action) => {
-                                        const reason =
-                                            action.disabledReason?.(row) ??
-                                            null;
-
-                                        return (
-                                            <Tooltip
-                                                key={action.key}
-                                                title={reason ?? action.label}
-                                            >
-                                                <span>
-                                                    <IconButton
-                                                        aria-label={action.ariaLabel(
-                                                            row,
-                                                        )}
-                                                        color={action.color}
-                                                        disabled={
-                                                            reason !== null
-                                                        }
-                                                        onClick={() =>
-                                                            action.onClick(row)
-                                                        }
-                                                    >
-                                                        {action.icon}
-                                                    </IconButton>
-                                                </span>
-                                            </Tooltip>
-                                        );
-                                    })}
+                                    {t('common.actions')}
                                 </TableCell>
                             )}
                         </TableRow>
-                    ))}
-                    {rows.length === 0 && (
-                        <TableRow>
-                            <TableCell
-                                colSpan={
-                                    columns.length +
-                                    (actions.length > 0 ? 1 : 0)
+                    </TableHead>
+                    <TableBody>
+                        {rows.map((row) => (
+                            <TableRow
+                                key={getRowKey(row)}
+                                hover
+                                selected={isRowSelected?.(row) ?? false}
+                                sx={
+                                    isRowHighlighted?.(row)
+                                        ? { bgcolor: attentionBackground }
+                                        : undefined
                                 }
-                                align="center"
                             >
-                                {emptyMessage}
-                            </TableCell>
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
-            {footer}
-        </TableContainer>
+                                {columns.map((column) => (
+                                    <TableCell
+                                        key={column.key}
+                                        sx={
+                                            column.noWrap
+                                                ? { whiteSpace: 'nowrap' }
+                                                : column.maxWidth !== undefined
+                                                  ? {
+                                                        maxWidth:
+                                                            column.maxWidth,
+                                                        overflowWrap:
+                                                            'anywhere',
+                                                    }
+                                                  : undefined
+                                        }
+                                    >
+                                        {column.render(row)}
+                                    </TableCell>
+                                ))}
+                                {actions.length > 0 && (
+                                    <TableCell
+                                        align="right"
+                                        sx={
+                                            pinActions
+                                                ? [
+                                                      pinnedActionSx,
+                                                      { whiteSpace: 'nowrap' },
+                                                  ]
+                                                : { whiteSpace: 'nowrap' }
+                                        }
+                                    >
+                                        {visibleActions(row).map((action) => {
+                                            const reason =
+                                                action.disabledReason?.(row) ??
+                                                null;
+
+                                            return (
+                                                <Tooltip
+                                                    key={action.key}
+                                                    title={
+                                                        reason ?? action.label
+                                                    }
+                                                >
+                                                    <span>
+                                                        <IconButton
+                                                            aria-label={action.ariaLabel(
+                                                                row,
+                                                            )}
+                                                            color={action.color}
+                                                            disabled={
+                                                                reason !== null
+                                                            }
+                                                            onClick={() =>
+                                                                action.onClick(
+                                                                    row,
+                                                                )
+                                                            }
+                                                        >
+                                                            {action.icon}
+                                                        </IconButton>
+                                                    </span>
+                                                </Tooltip>
+                                            );
+                                        })}
+                                    </TableCell>
+                                )}
+                            </TableRow>
+                        ))}
+                        {rows.length === 0 && (
+                            <TableRow>
+                                <TableCell
+                                    colSpan={
+                                        columns.length +
+                                        (actions.length > 0 ? 1 : 0)
+                                    }
+                                    align="center"
+                                >
+                                    {emptyMessage}
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+                {footer}
+            </TableContainer>
+        </Box>
     );
 }

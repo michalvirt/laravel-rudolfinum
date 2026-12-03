@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Permission;
+use App\Enums\PermissionGroupName;
 use App\Enums\ReportStatus;
 use App\Http\Requests\SaveReportRequest;
 use App\Models\Report;
@@ -56,16 +57,34 @@ class ReportController extends Controller
     }
 
     /**
-     * Update the kind, title and description of a report the signed-in user wrote.
-     * A posted status, position or administrator note is ignored.
+     * Update a report the signed-in user wrote, or any report when that user can manage reports.
+     * A posted position is ignored. Status and administrator notes are saved only for a user who can manage reports.
      */
     public function update(SaveReportRequest $request, Report $report): RedirectResponse
     {
-        abort_if($report->user_id !== $request->user()->id, 403);
+        $user = $request->user();
+
+        abort_unless($report->user_id === $user->id || $user->hasPermission(Permission::ManageReports), 403);
 
         $report->update($request->validated());
 
         Inertia::flash('success', __('flash.report.updated', ['title' => $report->title]));
+
+        return back();
+    }
+
+    /**
+     * Delete a report the signed-in user wrote, or any report when that user belongs to the Administrators group.
+     */
+    public function destroy(Request $request, Report $report): RedirectResponse
+    {
+        abort_unless($this->canDelete($report, $request->user()), 403);
+
+        $title = $report->title;
+
+        $report->delete();
+
+        Inertia::flash('success', __('flash.report.deleted', ['title' => $title]));
 
         return back();
     }
@@ -82,6 +101,7 @@ class ReportController extends Controller
      *     status: string,
      *     position: int,
      *     isOwn: bool,
+     *     canDelete: bool,
      *     admin_notes?: string|null,
      * }
      */
@@ -96,6 +116,7 @@ class ReportController extends Controller
             'status' => $report->status->value,
             'position' => $report->position,
             'isOwn' => $report->user_id === $viewer->id,
+            'canDelete' => $this->canDelete($report, $viewer),
         ];
 
         if ($canManageReports) {
@@ -103,5 +124,14 @@ class ReportController extends Controller
         }
 
         return $row;
+    }
+
+    /**
+     * The author may delete their own report. A member of the Administrators group may delete any report.
+     */
+    private function canDelete(Report $report, User $viewer): bool
+    {
+        return $report->user_id === $viewer->id
+            || $viewer->permissionGroup?->name === PermissionGroupName::Administrators->value;
     }
 }

@@ -1,8 +1,8 @@
 import { Form, Head, router } from '@inertiajs/react';
 import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EditIcon from '@mui/icons-material/Edit';
-import NotesIcon from '@mui/icons-material/Notes';
 import {
     Box,
     Button,
@@ -15,9 +15,13 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
-import { update as updateAdmin } from '@/actions/App/Http/Controllers/ReportAdminController';
-import { store, update } from '@/actions/App/Http/Controllers/ReportController';
+import {
+    destroy,
+    store,
+    update,
+} from '@/actions/App/Http/Controllers/ReportController';
 import reorderReports from '@/actions/App/Http/Controllers/ReportOrderController';
+import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
 import PageContainer from '@/components/page-container';
 import PageHeader from '@/components/page-header';
@@ -43,6 +47,7 @@ type ReportRow = {
     status: ReportStatus;
     position: number;
     isOwn: boolean;
+    canDelete: boolean;
     admin_notes?: string | null;
 };
 
@@ -54,7 +59,7 @@ type ReportsProps = {
 type DialogState =
     | { type: 'create' }
     | { type: 'edit'; report: ReportRow }
-    | { type: 'admin'; report: ReportRow };
+    | { type: 'delete'; report: ReportRow };
 
 const reportKinds: ReportKind[] = ['bug', 'feature'];
 
@@ -90,9 +95,11 @@ function moveItem<T>(items: T[], from: number, to: number): T[] {
 
 function ReportDialog({
     report,
+    canManageReports,
     onClose,
 }: {
     report: ReportRow | null;
+    canManageReports: boolean;
     onClose: () => void;
 }) {
     const { t } = useTranslation();
@@ -149,6 +156,43 @@ function ReportDialog({
                                     error={Boolean(errors.description)}
                                     helperText={errors.description}
                                 />
+                                {report !== null && canManageReports && (
+                                    <>
+                                        <TextField
+                                            select
+                                            name="status"
+                                            label={t('reports.status')}
+                                            defaultValue={report.status}
+                                            required
+                                            error={Boolean(errors.status)}
+                                            helperText={errors.status}
+                                            slotProps={{
+                                                select: { native: true },
+                                                inputLabel: { shrink: true },
+                                            }}
+                                        >
+                                            {reportStatuses.map((status) => (
+                                                <option
+                                                    key={status}
+                                                    value={status}
+                                                >
+                                                    {t(statusLabelKeys[status])}
+                                                </option>
+                                            ))}
+                                        </TextField>
+                                        <TextField
+                                            name="admin_notes"
+                                            label={t('reports.admin_notes')}
+                                            defaultValue={
+                                                report.admin_notes ?? ''
+                                            }
+                                            multiline
+                                            minRows={3}
+                                            error={Boolean(errors.admin_notes)}
+                                            helperText={errors.admin_notes}
+                                        />
+                                    </>
+                                )}
                             </Stack>
                         </DialogContent>
                         <DialogActions>
@@ -163,72 +207,6 @@ function ReportDialog({
                                 {report === null
                                     ? t('common.create')
                                     : t('common.save')}
-                            </Button>
-                        </DialogActions>
-                    </>
-                )}
-            </Form>
-        </ResponsiveDialog>
-    );
-}
-
-function AdminDialog({
-    report,
-    onClose,
-}: {
-    report: ReportRow;
-    onClose: () => void;
-}) {
-    const { t } = useTranslation();
-
-    return (
-        <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="sm">
-            <Form {...updateAdmin.form(report.id)} onSuccess={onClose}>
-                {({ errors, processing }) => (
-                    <>
-                        <DialogTitle>{t('reports.manage_title')}</DialogTitle>
-                        <DialogContent>
-                            <Stack spacing={2} sx={{ pt: 1 }}>
-                                <TextField
-                                    select
-                                    name="status"
-                                    label={t('reports.status')}
-                                    defaultValue={report.status}
-                                    required
-                                    error={Boolean(errors.status)}
-                                    helperText={errors.status}
-                                    slotProps={{
-                                        select: { native: true },
-                                        inputLabel: { shrink: true },
-                                    }}
-                                >
-                                    {reportStatuses.map((status) => (
-                                        <option key={status} value={status}>
-                                            {t(statusLabelKeys[status])}
-                                        </option>
-                                    ))}
-                                </TextField>
-                                <TextField
-                                    name="admin_notes"
-                                    label={t('reports.admin_notes')}
-                                    defaultValue={report.admin_notes ?? ''}
-                                    multiline
-                                    minRows={3}
-                                    error={Boolean(errors.admin_notes)}
-                                    helperText={errors.admin_notes}
-                                />
-                            </Stack>
-                        </DialogContent>
-                        <DialogActions>
-                            <Button onClick={onClose}>
-                                {t('common.cancel')}
-                            </Button>
-                            <Button
-                                type="submit"
-                                variant="contained"
-                                disabled={processing}
-                            >
-                                {t('common.save')}
                             </Button>
                         </DialogActions>
                     </>
@@ -441,20 +419,19 @@ export default function Reports({ reports, canManageReports }: ReportsProps) {
                 t('reports.edit_of', { title: report.title }),
             icon: <EditIcon />,
             onClick: (report) => setDialog({ type: 'edit', report }),
-            isHidden: (report) => !report.isOwn,
+            isHidden: (report) => !report.isOwn && !canManageReports,
+        },
+        {
+            key: 'delete',
+            label: t('common.delete'),
+            ariaLabel: (report) =>
+                t('reports.delete_of', { title: report.title }),
+            icon: <DeleteIcon />,
+            color: 'error',
+            onClick: (report) => setDialog({ type: 'delete', report }),
+            isHidden: (report) => !report.canDelete,
         },
     ];
-
-    if (canManageReports) {
-        actions.push({
-            key: 'admin',
-            label: t('reports.manage_title'),
-            ariaLabel: (report) =>
-                t('reports.manage_of', { title: report.title }),
-            icon: <NotesIcon />,
-            onClick: (report) => setDialog({ type: 'admin', report }),
-        });
-    }
 
     return (
         <>
@@ -481,17 +458,27 @@ export default function Reports({ reports, canManageReports }: ReportsProps) {
                     emptyMessage={t('reports.empty')}
                     columns={columns}
                     actions={actions}
+                    pinActions
                 />
             </PageContainer>
 
             {(dialog?.type === 'create' || dialog?.type === 'edit') && (
                 <ReportDialog
                     report={dialog.type === 'edit' ? dialog.report : null}
+                    canManageReports={canManageReports}
                     onClose={closeDialog}
                 />
             )}
-            {canManageReports && dialog?.type === 'admin' && (
-                <AdminDialog report={dialog.report} onClose={closeDialog} />
+            {dialog?.type === 'delete' && (
+                <ConfirmDeleteDialog
+                    title={t('reports.delete_title')}
+                    form={destroy.form(dialog.report.id)}
+                    onClose={closeDialog}
+                >
+                    {t('reports.delete_confirm', {
+                        title: dialog.report.title,
+                    })}
+                </ConfirmDeleteDialog>
             )}
 
             <FlashSnackbar />

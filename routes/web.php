@@ -30,7 +30,6 @@ use App\Http\Controllers\PlanImportRunController;
 use App\Http\Controllers\PlanImportTabsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePasswordController;
-use App\Http\Controllers\ReportAdminController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportOrderController;
 use Illuminate\Support\Facades\Route;
@@ -55,10 +54,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/reports/order', ReportOrderController::class)
         ->middleware('can:'.Permission::ManageReports->value)
         ->name('reports.order');
-    Route::put('/reports/{report}/admin', [ReportAdminController::class, 'update'])
-        ->middleware('can:'.Permission::ManageReports->value)
-        ->name('reports.admin.update');
     Route::put('/reports/{report}', [ReportController::class, 'update'])->name('reports.update');
+    Route::delete('/reports/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
 
     Route::get('/calendar', CalendarController::class)
         ->middleware('can:'.Permission::ViewCalendar->value)
