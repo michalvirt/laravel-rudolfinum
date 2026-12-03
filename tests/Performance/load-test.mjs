@@ -213,14 +213,19 @@ class Client {
         const started = performance.now();
         let response;
         let text = '';
+        const init = {
+            method,
+            headers,
+            redirect: 'manual',
+        };
+
+        // GET and HEAD cannot have a body; Node's fetch rejects that combination.
+        if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
+            init.body = JSON.stringify(body);
+        }
 
         try {
-            response = await fetch(url, {
-                method,
-                headers,
-                body: body === undefined ? undefined : JSON.stringify(body),
-                redirect: 'manual',
-            });
+            response = await fetch(url, init);
             text =
                 inertia ||
                 response.headers.get('content-type')?.includes('text')
@@ -585,26 +590,33 @@ async function viewerJourney(client, context) {
     const othersReport = context.reports.find((report) => !report.isOwn);
 
     const forbidden = [
-        ['GET', '/accounts'],
-        ['GET', '/plan-calendar-edit'],
-        ['GET', '/email-notifications'],
-        ['POST', '/plan-events', { date: `${context.nextMonth}-01` }],
+        { method: 'GET', path: '/accounts' },
+        { method: 'GET', path: '/plan-calendar-edit' },
+        { method: 'GET', path: '/email-notifications' },
+        {
+            method: 'POST',
+            path: '/plan-events',
+            body: { date: `${context.nextMonth}-01` },
+        },
     ];
 
     if (othersReport) {
-        forbidden.push([
-            'PUT',
-            `/reports/${othersReport.id}`,
-            {
+        forbidden.push({
+            method: 'PUT',
+            path: `/reports/${othersReport.id}`,
+            body: {
                 kind: othersReport.kind,
                 title: 'hijacked',
                 description: 'hijacked',
             },
-        ]);
-        forbidden.push(['DELETE', `/reports/${othersReport.id}`]);
+        });
+        forbidden.push({
+            method: 'DELETE',
+            path: `/reports/${othersReport.id}`,
+        });
     }
 
-    for (const [method, path, body] of forbidden) {
+    for (const { method, path, body } of forbidden) {
         const result = await client.request(method, path, {
             body,
             label: 'security: viewer → forbidden endpoint',
@@ -1293,25 +1305,36 @@ async function securityProbes() {
         (account) => account.email === email(97),
     )?.id;
     const forbidden = [
-        ['GET', '/accounts'],
-        ['GET', '/plan-categories'],
-        ['GET', '/plan-import'],
-        ['GET', '/email-notifications'],
-        ['GET', '/plan-calendar-edit'],
-        ['POST', '/plan-events', { date: '2030-01-01' }],
-        ['PUT', `/accounts/${sampleUserId}/status`, { is_enabled: false }],
-        [
-            'PUT',
-            `/accounts/${sampleUserId}/password`,
-            { password: 'Hacked-12345', password_confirmation: 'Hacked-12345' },
-        ],
-        ['POST', '/email-notifications/send-pending'],
-        ['PUT', '/reports/order', { reports: [] }],
-        ['POST', '/plan-import/tabs', { spreadsheet_id: 'x' }],
+        { method: 'GET', path: '/accounts' },
+        { method: 'GET', path: '/plan-categories' },
+        { method: 'GET', path: '/plan-import' },
+        { method: 'GET', path: '/email-notifications' },
+        { method: 'GET', path: '/plan-calendar-edit' },
+        { method: 'POST', path: '/plan-events', body: { date: '2030-01-01' } },
+        {
+            method: 'PUT',
+            path: `/accounts/${sampleUserId}/status`,
+            body: { is_enabled: false },
+        },
+        {
+            method: 'PUT',
+            path: `/accounts/${sampleUserId}/password`,
+            body: {
+                password: 'Hacked-12345',
+                password_confirmation: 'Hacked-12345',
+            },
+        },
+        { method: 'POST', path: '/email-notifications/send-pending' },
+        { method: 'PUT', path: '/reports/order', body: { reports: [] } },
+        {
+            method: 'POST',
+            path: '/plan-import/tabs',
+            body: { spreadsheet_id: 'x' },
+        },
     ];
     const notForbidden = [];
 
-    for (const [method, path, body] of forbidden) {
+    for (const { method, path, body } of forbidden) {
         const result = await viewer.request(method, path, {
             body,
             label: 'security: vertical',
@@ -1331,35 +1354,45 @@ async function securityProbes() {
 
     // Malformed input never causes a server error.
     const malformed = [
-        ['GET', "/plan-calendar-view?month=2026-12' OR 1=1--"],
-        ['GET', '/plan-calendar-view?month[]=2026-12'],
-        ['GET', '/calendar?month=9999-99'],
-        ['GET', '/plan-calendar-view/export/pdf?month=../../etc/passwd'],
-        [
-            'PUT',
-            '/reports/not-a-uuid',
-            { kind: 'bug', title: 'x', description: 'x' },
-        ],
-        [
-            'PUT',
-            '/plan-calendar-view/availability',
-            { date: '2000-01-01', available: true },
-        ],
-        [
-            'PUT',
-            '/plan-calendar-view/availability',
-            { date: { $gt: '' }, available: 'yes' },
-        ],
-        [
-            'POST',
-            '/reports',
-            { kind: 'virus', title: 'x'.repeat(300), description: ['array'] },
-        ],
-        ['GET', '/email-notifications?state=<script>&page=-1'],
+        {
+            method: 'GET',
+            path: "/plan-calendar-view?month=2026-12' OR 1=1--",
+        },
+        { method: 'GET', path: '/plan-calendar-view?month[]=2026-12' },
+        { method: 'GET', path: '/calendar?month=9999-99' },
+        {
+            method: 'GET',
+            path: '/plan-calendar-view/export/pdf?month=../../etc/passwd',
+        },
+        {
+            method: 'PUT',
+            path: '/reports/not-a-uuid',
+            body: { kind: 'bug', title: 'x', description: 'x' },
+        },
+        {
+            method: 'PUT',
+            path: '/plan-calendar-view/availability',
+            body: { date: '2000-01-01', available: true },
+        },
+        {
+            method: 'PUT',
+            path: '/plan-calendar-view/availability',
+            body: { date: { $gt: '' }, available: 'yes' },
+        },
+        {
+            method: 'POST',
+            path: '/reports',
+            body: {
+                kind: 'virus',
+                title: 'x'.repeat(300),
+                description: ['array'],
+            },
+        },
+        { method: 'GET', path: '/email-notifications?state=<script>&page=-1' },
     ];
     const serverErrors = [];
 
-    for (const [method, path, body] of malformed) {
+    for (const { method, path, body } of malformed) {
         const client = path.startsWith('/email') ? admin : viewer;
         const result = await client.request(method, path, {
             body,

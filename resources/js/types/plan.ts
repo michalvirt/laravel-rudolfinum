@@ -31,6 +31,8 @@ export type PlanAssignments = Record<PlanAssignmentField, string | null>;
 export type PlanEvent = {
     id: string;
     name: string | null;
+    /** Comment imported from the sheet. A hand-added event has none. */
+    comment: string | null;
     showOriginalText: boolean;
     originalTextChanged: boolean;
     awaitsChangeAcknowledgement: boolean;

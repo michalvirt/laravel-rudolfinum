@@ -1,6 +1,7 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
     Alert,
@@ -38,6 +39,7 @@ import FlashSnackbar from '@/components/flash-snackbar';
 import PageContainer from '@/components/page-container';
 import PlanDayRow, { PlanDayList } from '@/components/plan-day-row';
 import PlanMonthNavigation from '@/components/plan-month-navigation';
+import PlanReadinessDialog from '@/components/plan-readiness-dialog';
 import PlanObjectChip from '@/components/plan-object-chip';
 import {
     assignmentRows,
@@ -593,6 +595,7 @@ export default function PlanCalendarEdit({
     const { user } = usePage().props.auth;
     const { t } = useTranslation();
     const [dialog, setDialog] = useState<ObjectDialogState | null>(null);
+    const [readinessOpen, setReadinessOpen] = useState(false);
     const canManageCategories =
         user?.permissions.includes('plan-categories.manage') ?? false;
 
@@ -610,6 +613,14 @@ export default function PlanCalendarEdit({
                     }
                     actions={
                         <>
+                            <Button
+                                variant="outlined"
+                                startIcon={<EventAvailableIcon />}
+                                onClick={() => setReadinessOpen(true)}
+                                data-testid="plan-readiness-open"
+                            >
+                                {t('plan_edit.who_is_ready')}
+                            </Button>
                             <FormControlLabel
                                 control={
                                     <Switch
@@ -711,6 +722,14 @@ export default function PlanCalendarEdit({
                     onClose={() => setDialog(null)}
                 />
             )}
+
+            <PlanReadinessDialog
+                open={readinessOpen}
+                monthLabel={calendar.monthLabel}
+                days={calendar.days}
+                staff={staff}
+                onClose={() => setReadinessOpen(false)}
+            />
 
             <FlashSnackbar />
         </>
