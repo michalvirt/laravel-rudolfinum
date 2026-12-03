@@ -19,6 +19,7 @@ import {
     Typography,
 } from '@mui/material';
 import type { IconButtonProps } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { attentionBackground } from '@/components/attention-sx';

@@ -233,7 +233,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             return (
                                 <Button
                                     key={item.href}
-                                    component={Link}
+                                    LinkComponent={Link}
                                     href={item.href}
                                     role="tab"
                                     color="inherit"

@@ -215,6 +215,7 @@ class PlanCalendarBuilder
         return [
             'id' => $event->id,
             'name' => $event->name,
+            'comment' => $event->googleSheetImport?->comment,
             'showOriginalText' => $event->show_original_text,
             'originalTextChanged' => $event->original_text_changed,
             'awaitsChangeAcknowledgement' => $awaitsChangeAcknowledgement,

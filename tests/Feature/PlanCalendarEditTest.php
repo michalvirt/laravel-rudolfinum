@@ -76,6 +76,25 @@ test('it shows the days of a month with their events, objects and the categories
         );
 });
 
+test('it includes the sheet comment of an event and leaves a hand-added event without one', function () {
+    $import = GoogleSheetImport::factory()->create(['comment' => 'Generální zkouška']);
+    $imported = PlanEvent::factory()->create([
+        'date' => '2026-11-10',
+        'name' => 'Koncert',
+        'google_sheet_import_id' => $import->id,
+    ]);
+    PlanEvent::factory()->create(['date' => '2026-11-11', 'name' => null]);
+
+    $this->actingAs($this->planner)
+        ->get(route('plan-calendar-edit', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('days.9.events.0.id', $imported->id)
+            ->where('days.9.events.0.comment', 'Generální zkouška')
+            ->where('days.10.events.0.comment', null)
+        );
+});
+
 test('it rejects an invalid month', function () {
     $this->actingAs($this->planner)
         ->get(route('plan-calendar-edit', ['month' => 'invalid']))
