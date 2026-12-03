@@ -38,6 +38,7 @@ info:
         | `plan-import.manage` | Administrators |
         | `email-notifications.manage` | Administrators |
         | `accounts.manage` | Administrators |
+        | `reports.manage` | Administrators |
         | `importGoogleSheet.notification` | Administrators |
         | `planEventChange.notification` | Administrators, Planners, Viewers |
         | `planAvailabilityRemoved.notification` | Administrators, Planners |
@@ -73,6 +74,8 @@ tags:
       description: Log of the sent emails, sending settings and resending.
     - name: Accounts
       description: User accounts and passwords.
+    - name: Reports
+      description: Bug reports and feature requests of the signed-in users.
 
 security:
     - sessionCookie: []
@@ -98,12 +101,14 @@ paths:
             tags: [System]
             operationId: home
             summary: Home page
-            security: []
+            description: Needs a signed-in user, guests are redirected to `/login`. Needs no permission.
             parameters:
                 - $ref: '#/components/parameters/XInertia'
             responses:
                 '200':
                     $ref: '#/components/responses/InertiaPage'
+                '302':
+                    $ref: '#/components/responses/Redirect'
 
     /login:
         get:
@@ -243,6 +248,141 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '422':
                     $ref: '#/components/responses/ValidationError'
+
+    /reports:
+        get:
+            tags: [Reports]
+            operationId: reports.index
+            summary: List reports
+            description: |
+                Every report in priority order (`position`, then creation time). Every signed-in user sees the same list.
+                `admin_notes` is sent only to a user with `reports.manage`. Needs no permission.
+            parameters:
+                - $ref: '#/components/parameters/XInertia'
+            responses:
+                '200':
+                    description: Inertia page `reports`.
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/InertiaPage'
+                                    - type: object
+                                      properties:
+                                          component:
+                                              const: reports
+                                          props:
+                                              type: object
+                                              properties:
+                                                  canManageReports:
+                                                      type: boolean
+                                                  reports:
+                                                      type: array
+                                                      items:
+                                                          $ref: '#/components/schemas/Report'
+                '302':
+                    $ref: '#/components/responses/Redirect'
+        post:
+            tags: [Reports]
+            operationId: reports.store
+            summary: Create a report
+            description: |
+                Stores a report of the signed-in user with status `todo` at the end of the list. A posted `status`,
+                `position`, `admin_notes` or `user_id` is ignored. Needs no permission.
+            security:
+                - sessionCookie: []
+                  xsrfToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SaveReportRequest'
+            responses:
+                '302':
+                    $ref: '#/components/responses/Redirect'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /reports/order:
+        put:
+            tags: [Reports]
+            operationId: reports.order
+            summary: Save the priority order of the reports
+            description: |
+                `reports` must list every report id exactly once, otherwise a validation error keyed `reports` is
+                returned. A report created or deleted by another user since the page was loaded therefore makes the
+                request fail. Requires `reports.manage`.
+            x-required-permission: reports.manage
+            security:
+                - sessionCookie: []
+                  xsrfToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReorderReportsRequest'
+            responses:
+                '302':
+                    $ref: '#/components/responses/Redirect'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /reports/{report}:
+        parameters:
+            - name: report
+              in: path
+              required: true
+              description: Report id.
+              schema:
+                  type: string
+                  format: uuid
+        put:
+            tags: [Reports]
+            operationId: reports.update
+            summary: Update a report
+            description: |
+                The author may update the text of their own report, a user with `reports.manage` may update any report.
+                `status` and `admin_notes` are saved only for a user with `reports.manage` and only when `status` is
+                posted. Anyone else gets `403` for a report of another user.
+            security:
+                - sessionCookie: []
+                  xsrfToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SaveReportRequest'
+            responses:
+                '302':
+                    $ref: '#/components/responses/Redirect'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+        delete:
+            tags: [Reports]
+            operationId: reports.destroy
+            summary: Delete a report
+            description: |
+                The author may delete their own report. A member of the **Administrators** group may delete any report
+                (checked by group name, not by `reports.manage`). Anyone else gets `403`.
+            security:
+                - sessionCookie: []
+                  xsrfToken: []
+            responses:
+                '302':
+                    $ref: '#/components/responses/Redirect'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
 
     /calendar:
         get:
@@ -1375,7 +1515,8 @@ paths:
             operationId: accounts.destroy
             summary: Delete an account
             description: |
-                An administrator cannot delete their own account (`403`). Positions of the user on events become empty and
+                An administrator cannot delete their own account, and an enabled account cannot be deleted: disable it
+                first with `PUT /accounts/{account}/status` (both `403`). Positions of the user on events become empty and
                 the user's availability days are deleted. Requires `accounts.manage`.
             x-required-permission: accounts.manage
             security:
@@ -1451,6 +1592,37 @@ paths:
                     application/x-www-form-urlencoded:
                         schema:
                             $ref: '#/components/schemas/ResetPasswordRequest'
+            responses:
+                '302':
+                    $ref: '#/components/responses/Redirect'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /accounts/{account}/status:
+        parameters:
+            - $ref: '#/components/parameters/AccountId'
+        put:
+            tags: [Accounts]
+            operationId: accounts.status.update
+            summary: Enable or disable an account
+            description: |
+                A disabled account cannot sign in. Disabling rotates the remember token and, with the `database` session
+                driver, deletes every session of the account; a session kept by another driver is ended on its next
+                request. An administrator cannot disable their own account (`403`). Requires `accounts.manage`.
+            x-required-permission: accounts.manage
+            security:
+                - sessionCookie: []
+                  xsrfToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateAccountStatusRequest'
             responses:
                 '302':
                     $ref: '#/components/responses/Redirect'
@@ -1598,6 +1770,7 @@ components:
                 - plan-import.manage
                 - accounts.manage
                 - email-notifications.manage
+                - reports.manage
                 - importGoogleSheet.notification
                 - planEventChange.notification
                 - planAvailabilityRemoved.notification
@@ -1626,12 +1799,19 @@ components:
                     format: email
                 phone:
                     type: [string, 'null']
+                locale:
+                    $ref: '#/components/schemas/Locale'
                 permission_group:
                     type: [string, 'null']
                 permissions:
                     type: array
                     items:
                         $ref: '#/components/schemas/Permission'
+
+        Locale:
+            type: string
+            enum: [cs, en]
+            description: Language of the user interface and of the user's emails. `cs` is the default.
 
         InertiaPage:
             type: object
@@ -1658,6 +1838,25 @@ components:
                             description: |
                                 The theme in use: the session toggle (`PUT /color-scheme`), else the saved theme.
                                 `light` for guests.
+                        locale:
+                            $ref: '#/components/schemas/Locale'
+                        locales:
+                            type: array
+                            description: The languages a user can choose.
+                            items:
+                                type: object
+                                properties:
+                                    value:
+                                        $ref: '#/components/schemas/Locale'
+                                    label:
+                                        type: string
+                        translations:
+                            type: object
+                            description: |
+                                The whole frontend dictionary (`lang/{locale}.json`, missing keys from the fallback
+                                locale), sent with every full page load and every Inertia response.
+                            additionalProperties:
+                                type: string
                         auth:
                             type: object
                             properties:
@@ -2424,6 +2623,9 @@ components:
                     description: The notification permissions set on the account itself, not the ones of its group.
                     items:
                         $ref: '#/components/schemas/NotificationPermission'
+                is_enabled:
+                    type: boolean
+                    description: Whether the account can sign in.
                 isCurrentUser:
                     type: boolean
 
@@ -2453,10 +2655,12 @@ components:
                     description: Notification permissions of the account. A missing value means none.
                     items:
                         $ref: '#/components/schemas/NotificationPermission'
+                locale:
+                    $ref: '#/components/schemas/Locale'
                 password:
                     type: string
                     format: password
-                    description: Laravel default rules (min 8); in production 12+ characters, mixed case, numbers, symbols, not compromised.
+                    description: Laravel default rules (min 8); in production min 8 characters with mixed case, letters and numbers (`AppServiceProvider`).
                 password_confirmation:
                     type: string
                     format: password
@@ -2499,7 +2703,7 @@ components:
 
         UpdateProfileRequest:
             type: object
-            required: [name, surname, email, color_scheme]
+            required: [name, surname, email, color_scheme, locale]
             properties:
                 name:
                     type: string
@@ -2519,6 +2723,8 @@ components:
                     type: string
                     enum: [light, dark, system]
                     description: The permanent theme of the user. Saving it clears the session toggle of `PUT /color-scheme`.
+                locale:
+                    $ref: '#/components/schemas/Locale'
 
         UpdateColorSchemeRequest:
             type: object
@@ -2553,3 +2759,72 @@ components:
                 password_confirmation:
                     type: string
                     format: password
+
+        UpdateAccountStatusRequest:
+            type: object
+            required: [is_enabled]
+            properties:
+                is_enabled:
+                    type: boolean
+
+        Report:
+            type: object
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                kind:
+                    type: string
+                    enum: [bug, feature]
+                title:
+                    type: string
+                description:
+                    type: string
+                author:
+                    type: string
+                    description: Name and surname of the author.
+                status:
+                    type: string
+                    enum: [todo, in_progress, waiting, done, rejected]
+                position:
+                    type: integer
+                isOwn:
+                    type: boolean
+                canDelete:
+                    type: boolean
+                admin_notes:
+                    type: [string, 'null']
+                    description: Present only for a user with `reports.manage`.
+
+        SaveReportRequest:
+            type: object
+            required: [kind, title, description]
+            properties:
+                kind:
+                    type: string
+                    enum: [bug, feature]
+                title:
+                    type: string
+                    maxLength: 255
+                description:
+                    type: string
+                    maxLength: 10000
+                status:
+                    type: string
+                    enum: [todo, in_progress, waiting, done, rejected]
+                    description: Saved only on update by a user with `reports.manage`.
+                admin_notes:
+                    type: [string, 'null']
+                    maxLength: 10000
+                    description: Saved only on update by a user with `reports.manage`, together with `status`.
+
+        ReorderReportsRequest:
+            type: object
+            required: [reports]
+            properties:
+                reports:
+                    type: array
+                    description: Every report id exactly once, in the new order.
+                    items:
+                        type: string
+                        format: uuid

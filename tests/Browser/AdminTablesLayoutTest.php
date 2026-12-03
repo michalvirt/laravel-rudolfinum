@@ -56,7 +56,7 @@ test('it keeps normal tables in landscape and on desktop without page overflow',
     $page = visit(route($route))->resize($width, $height);
 
     $page->assertPresent('[data-testid="'.$testId.'"] table')
-        ->assertMissing('[data-testid="responsive-table-card"]')
+        ->assertScript('document.querySelector(\'[data-testid="responsive-table-card"]\').offsetParent === null')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->assertNoJavaScriptErrors();
 })->with('admin pages')->with('table viewports');

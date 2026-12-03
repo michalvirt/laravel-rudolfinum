@@ -49,7 +49,7 @@ class DatabaseSeeder extends Seeder
             'phone' => '+420777123456',
         ]);
         $this->seedUser($viewers, [
-            'name' => 'Danie',
+            'name' => 'Daniel',
             'surname' => 'Čechtický',
             'email' => 'daniel.cechticky@example.net',
             'phone' => '+420777123456',

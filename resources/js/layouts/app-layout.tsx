@@ -11,8 +11,6 @@ import {
     ListItem,
     ListItemButton,
     ListItemText,
-    Tab,
-    Tabs,
     Toolbar,
     Typography,
 } from '@mui/material';
@@ -217,25 +215,44 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                     >
                         {name}
                     </Typography>
-                    <Tabs
-                        value={activeItem?.href ?? false}
-                        variant="scrollable"
-                        scrollButtons="auto"
-                        sx={[{ flexGrow: 1, minWidth: 0 }, hideInDrawerLayout]}
+                    <Box
+                        role="tablist"
+                        sx={[
+                            {
+                                flexGrow: 1,
+                                minWidth: 0,
+                                display: 'flex',
+                                overflow: 'auto',
+                            },
+                            hideInDrawerLayout,
+                        ]}
                     >
-                        {visibleItems.map((item) => (
-                            <Tab
-                                key={item.href}
-                                LinkComponent={Link}
-                                href={item.href}
-                                value={item.href}
-                                label={t(item.labelKey)}
-                                aria-current={
-                                    item === activeItem ? 'page' : undefined
-                                }
-                            />
-                        ))}
-                    </Tabs>
+                        {visibleItems.map((item) => {
+                            const current = item === activeItem;
+
+                            return (
+                                <Button
+                                    key={item.href}
+                                    component={Link}
+                                    href={item.href}
+                                    role="tab"
+                                    color="inherit"
+                                    aria-selected={current}
+                                    aria-current={current ? 'page' : undefined}
+                                    sx={{
+                                        flexShrink: 0,
+                                        borderRadius: 0,
+                                        borderBottom: 2,
+                                        borderColor: current
+                                            ? 'primary.main'
+                                            : 'transparent',
+                                    }}
+                                >
+                                    {t(item.labelKey)}
+                                </Button>
+                            );
+                        })}
+                    </Box>
                     <Box sx={[{ ml: 'auto' }, hideInDrawerLayout]}>
                         <ColorSchemeIconToggle />
                     </Box>
