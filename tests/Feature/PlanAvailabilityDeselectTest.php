@@ -273,8 +273,20 @@ test('it returns the names of the events the user was removed from', function ()
         ->and(app(PlanAvailabilityService::class)->deselect($this->operator, DESELECTED_DAY))->toBe([]);
 });
 
-test('it lists the events of the day the user is assigned to, also while the staff of the month is hidden', function () {
+test('it does not list the events of the day the user is assigned to while the staff of the month is hidden', function () {
     PlanMonthSetting::factory()->create(['month' => '2026-11', 'staff_visible' => false]);
+    PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => 'Moje akce', 'operator_1' => $this->operator->id]);
+
+    $this->actingAs($this->operator)
+        ->get(route('plan-calendar-view', ['month' => '2026-11']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('days.2.myEventNames', [])
+            ->where('days.2.events.0.assignments.operator_1', null)
+        );
+});
+
+test('it lists the events of the day the user is assigned to while the staff of the month is shown', function () {
+    PlanMonthSetting::factory()->staffShown()->create(['month' => '2026-11']);
     PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => 'Moje akce', 'operator_1' => $this->operator->id]);
     PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => 'Moje druhá akce', 'engineer_3' => $this->operator->id]);
     PlanEvent::factory()->create(['date' => DESELECTED_DAY, 'name' => 'Cizí akce', 'operator_1' => $this->colleague->id]);
@@ -286,8 +298,6 @@ test('it lists the events of the day the user is assigned to, also while the sta
             ->where('today', '2026-10-22')
             ->where('days.2.myEventNames', ['Moje akce', 'Moje druhá akce'])
             ->where('days.3.myEventNames', [])
-            ->where('days.2.events.2.assignments.operator_1', null)
-            ->where('days.2.events.0.assignments.operator_1', null)
         );
 
     $this->actingAs($this->colleague)

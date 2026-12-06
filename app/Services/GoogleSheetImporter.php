@@ -163,23 +163,7 @@ class GoogleSheetImporter
      */
     private function assignedUserIds(GoogleSheetImport $import): array
     {
-        $event = PlanEvent::where('google_sheet_import_id', $import->id)->first();
-
-        if ($event === null) {
-            return [];
-        }
-
-        $userIds = [];
-
-        foreach (PlanEvent::ASSIGNMENT_COLUMNS as $column) {
-            $userId = $event->getAttribute($column);
-
-            if (is_string($userId) && ! in_array($userId, $userIds, true)) {
-                $userIds[] = $userId;
-            }
-        }
-
-        return $userIds;
+        return PlanEvent::where('google_sheet_import_id', $import->id)->first()?->assignedUserIds() ?? [];
     }
 
     /**

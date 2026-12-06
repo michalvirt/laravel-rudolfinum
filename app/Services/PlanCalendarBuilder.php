@@ -18,10 +18,10 @@ class PlanCalendarBuilder
      * the users who have time to work on it, the ones who selected the day first at the top.
      *
      * The operators and engineers of a month are left out unless the planner showed them or `$revealStaff` is set.
-     * An event awaits the acknowledgement of the `$viewer` when its original text was changed by an accepted
-     * change, the viewer is assigned to it and has not confirmed the change yet. Every day lists the names of the
-     * events the viewer is assigned to (`myEventNames`) whether the staff of the month is shown or not, so the viewer
-     * knows what clearing the day removes. It never tells anything about other users and does not depend on
+     * An event awaits the acknowledgement of the `$viewer` when the staff is shown, its original text was changed by
+     * an accepted change, the viewer is assigned to it and has not confirmed the change yet. Every day lists the
+     * names of the events the viewer is assigned to (`myEventNames`) when the staff is shown, so the viewer knows
+     * what clearing the day removes. It never tells anything about other users and does not depend on
      * `$onlyAssignedTo`.
      *
      * @param  string|null  $requestedMonth  a month formatted as Y-m
@@ -57,9 +57,9 @@ class PlanCalendarBuilder
             $events = $eventsOfMonth->get();
         }
 
-        $myEventNames = $this->eventNamesOf($viewer, $month);
+        $myEventNames = $showStaff ? $this->eventNamesOf($viewer, $month) : collect();
 
-        $acknowledgedEventIds = $viewer === null
+        $acknowledgedEventIds = $viewer === null || ! $showStaff
             ? []
             : $viewer->planEventChangeAcknowledgements()->whereIn('plan_events.id', $events->modelKeys())->pluck('plan_events.id')->all();
 
@@ -87,7 +87,8 @@ class PlanCalendarBuilder
                     ->map(fn (PlanEvent $event): array => $this->event(
                         $event,
                         $showStaff,
-                        $viewer !== null
+                        $showStaff
+                            && $viewer !== null
                             && $event->original_text_changed
                             && $event->isAssignedTo($viewer)
                             && ! in_array($event->id, $acknowledgedEventIds, true),
@@ -112,14 +113,21 @@ class PlanCalendarBuilder
     /**
      * The days between two days (inclusive) the user is assigned to an event as operator or engineer, each with the
      * categories of the objects of those events (each category once, in the order it first appears). A day the user
-     * has no event on is missing, a day with events without objects has no categories. Events of other users are
-     * never loaded.
+     * has no event on is missing, a day with events without objects has no categories, and so is a day of a month
+     * whose staff is hidden in the plan calendar view. Events of other users are never loaded.
      *
      * @return array<string, list<array{id: string, label: string, background_color: string, font_color: string}>> the categories per day (Y-m-d)
      */
     public function categoriesOfEventsAssignedTo(User $user, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $categories = [];
+
+        $months = [];
+        for ($month = $from->startOfMonth(); $month <= $to; $month = $month->addMonthNoOverflow()) {
+            $months[] = $month->format('Y-m');
+        }
+
+        $visibleMonths = PlanMonthSetting::whereIn('month', $months)->where('staff_visible', true)->pluck('month')->all();
 
         $events = PlanEvent::whereDate('date', '>=', $from->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
@@ -131,7 +139,7 @@ class PlanCalendarBuilder
             ->groupBy(fn (PlanEvent $event): string => $event->date->toDateString());
 
         foreach ($events as $date => $eventsOnDate) {
-            if (! is_string($date)) {
+            if (! is_string($date) || ! in_array(substr($date, 0, 7), $visibleMonths, true)) {
                 continue;
             }
 

@@ -658,7 +658,10 @@ paths:
             tags: [Plan calendar]
             operationId: planCalendarEdit.staffVisibility
             summary: Show or hide operators and engineers of a month in the view
-            description: Creates or updates the month setting. A month without a setting is hidden. Requires `plan-calendar.edit`.
+            description: >-
+                Creates or updates the month setting. A month without a setting is hidden. Switching a hidden month to
+                visible marks its changed events as acknowledged by the users assigned to them, so changes accepted
+                while the month was hidden are never flagged or emailed. Requires `plan-calendar.edit`.
             x-required-permission: plan-calendar.edit
             security:
                 - sessionCookie: []
@@ -1907,6 +1910,21 @@ components:
                     type: boolean
                 isToday:
                     type: boolean
+                categories:
+                    type: array
+                    description: >-
+                        Categories of the events of the day the signed-in user is assigned to, each once. Empty when the
+                        staff of the day's month is hidden in the plan calendar view.
+                    items:
+                        $ref: '#/components/schemas/PlanCategory'
+                hasAssignedEvent:
+                    type: boolean
+                    description: >-
+                        The signed-in user is assigned to an event of the day, even one without categories. `false` when
+                        the staff of the day's month is hidden in the plan calendar view.
+                isReadyToWork:
+                    type: boolean
+                    description: The signed-in user marked the day as ready to work.
 
         CalendarProps:
             type: object
@@ -2026,8 +2044,9 @@ components:
                 awaitsChangeAcknowledgement:
                     type: boolean
                     description: |
-                        Plan calendar view only. The logged-in user is assigned to the event, `originalTextChanged` is
-                        `true` and the user has not confirmed the change yet. Always `false` on the edit page.
+                        Plan calendar view only. The staff of the month is shown, the logged-in user is assigned to the
+                        event, `originalTextChanged` is `true` and the user has not confirmed the change yet. Always
+                        `false` on the edit page and while the staff of the month is hidden.
                 isImported:
                     type: boolean
                 hasChanges:
@@ -2071,8 +2090,8 @@ components:
                     type: array
                     description: >-
                         View page only: names of the events of the day the signed-in user is assigned to as operator or
-                        engineer, also while the staff of the month is hidden. Computed for the viewer only. Empty on
-                        the edit page.
+                        engineer, only while the staff of the month is shown (empty while it is hidden). Computed for
+                        the viewer only. Empty on the edit page.
                     items:
                         type: [string, 'null']
                 events:

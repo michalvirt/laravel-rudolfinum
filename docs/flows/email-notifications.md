@@ -90,6 +90,7 @@ Add a case to `EmailNotificationAction` with `defaultLabel()` and `defaultReceiv
 `GoogleSheetImporter::accept()` creates the notifications when a planner accepts the change of a day (one row, or every row with "accept all", see [accept-import-changes.md](accept-import-changes.md)).
 
 - **Condition:** the month of the day is shown in the plan calendar view (`plan_month_settings.staff_visible`, "Show operators and engineers in view") and at least one operator or engineer is assigned to the day's plan event.
+- **Hidden months:** a change accepted while the month is hidden is never emailed, not even after the month is switched on. Switching it on sends nothing; only changes accepted after that are emailed.
 - **Receivers:** the operators and engineers assigned to the day (up to 3 + 3, each once) who also have the receiver permission of the notification, `planEventChange.notification` by default, set on the user or on the user's group. Nobody else is notified.
 - **Content:** the date, the name of the event and every changed field with its old and new value.
 - **Permission:** the seeded permission groups include `planEventChange.notification`.

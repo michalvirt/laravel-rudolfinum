@@ -130,4 +130,24 @@ class PlanEvent extends Model
     {
         return collect(self::ASSIGNMENT_COLUMNS)->contains(fn (string $column): bool => $this->{$column} === $user->id);
     }
+
+    /**
+     * Get the ids of the operators and engineers assigned to the event, each once.
+     *
+     * @return list<string>
+     */
+    public function assignedUserIds(): array
+    {
+        $userIds = [];
+
+        foreach (self::ASSIGNMENT_COLUMNS as $column) {
+            $userId = $this->getAttribute($column);
+
+            if (is_string($userId) && ! in_array($userId, $userIds, true)) {
+                $userIds[] = $userId;
+            }
+        }
+
+        return $userIds;
+    }
 }

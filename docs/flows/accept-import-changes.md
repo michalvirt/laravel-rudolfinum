@@ -126,7 +126,8 @@ stateDiagram-v2
 In the plan calendar view the orange row and the "changed" flag are shown **only to a user assigned to the event** (operator or engineer), and only until that user confirms. The row then has an **I know about the change** button (`POST /plan-events/{planEvent}/change-acknowledgement`, code `PlanEventChangeAcknowledgementController`, table `plan_event_change_acknowledgements`).
 
 - The confirmation is per user: other assigned users still see their own flag, and `original_text_changed` stays set for the planners.
-- The flag does not depend on the month's staff visibility, so an assigned user is told even when the staff is hidden.
+- The flag is shown only while the month's staff is shown in the view ("Show operators and engineers in view"). While it is hidden, the assigned user sees no orange row and no button.
+- Switching a hidden month on marks every changed event of the month as acknowledged by the users assigned to it at that moment. A change accepted while the month was hidden is therefore never flagged, only changes accepted after the switch are.
 - Confirmations are forgotten when another accepted change renames the event, or when a planner decides about the text.
 - A user who is not assigned gets `403`; an event without a changed text is ignored.
 

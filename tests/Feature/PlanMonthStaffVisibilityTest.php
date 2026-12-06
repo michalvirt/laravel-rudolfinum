@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\EmailNotificationLog;
+use App\Models\GoogleSheetImport;
 use App\Models\PermissionGroup;
 use App\Models\PlanEvent;
 use App\Models\PlanMonthSetting;
@@ -78,6 +80,51 @@ test('it hides the operators and engineers of a month again', function () {
             ->where('staffVisible', false)
             ->where('days.2.events.0.assignments.operator_1', null)
         );
+});
+
+test('it forgets the changes accepted while the month was hidden once the month is shown', function () {
+    $this->operator->permissionGroup()->associate(PermissionGroup::factory()->viewers()->create())->save();
+    $changed = PlanEvent::factory()->create([
+        'date' => '2026-11-10',
+        'original_text_changed' => true,
+        'operator_1' => $this->operator->id,
+    ]);
+    $import = GoogleSheetImport::factory()->changed(['name' => 'Nový název'])->create(['date' => '2026-11-11']);
+    PlanEvent::factory()->create([
+        'date' => '2026-11-11',
+        'google_sheet_import_id' => $import->id,
+        'operator_1' => $this->operator->id,
+    ]);
+
+    $this->actingAs($this->planner)
+        ->put(route('plan-calendar-edit.staff-visibility'), ['month' => '2026-11', 'visible' => true]);
+
+    expect($changed->changeAcknowledgedBy()->pluck('users.id')->all())->toBe([$this->operator->id])
+        ->and(EmailNotificationLog::count())->toBe(0);
+
+    $this->actingAs(User::factory()->for(PermissionGroup::factory()->administrators())->create())
+        ->post(route('plan-import.changes.accept', $import));
+
+    $this->actingAs($this->operator)
+        ->get(route('plan-calendar-view', ['month' => '2026-11']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('days.9.events.0.awaitsChangeAcknowledgement', false)
+            ->where('days.10.events.0.awaitsChangeAcknowledgement', true)
+        );
+});
+
+test('it keeps the unacknowledged changes when a shown month is saved as shown again', function () {
+    PlanMonthSetting::factory()->staffShown()->create(['month' => '2026-11']);
+    $changed = PlanEvent::factory()->create([
+        'date' => '2026-11-10',
+        'original_text_changed' => true,
+        'operator_1' => $this->operator->id,
+    ]);
+
+    $this->actingAs($this->planner)
+        ->put(route('plan-calendar-edit.staff-visibility'), ['month' => '2026-11', 'visible' => true]);
+
+    expect($changed->changeAcknowledgedBy()->count())->toBe(0);
 });
 
 test('it validates the month and the flag', function (array $input, string $field) {

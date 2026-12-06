@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\PlanCalendarEventsFilter;
 use App\Models\GoogleSheetImport;
 use App\Models\PermissionGroup;
 use App\Models\PlanEvent;
+use App\Models\PlanMonthSetting;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -69,10 +71,12 @@ test('it ignores an acknowledgement of an event without a changed text', functio
 });
 
 test('it flags the changed event only for the assigned user until the change is acknowledged', function () {
+    PlanMonthSetting::factory()->staffShown()->create(['month' => '2026-11']);
     $other = User::factory()->for(PermissionGroup::factory()->planners())->create();
     PlanEvent::factory()->create(['date' => '2026-11-11', 'original_text_changed' => true]);
 
     $this->actingAs($this->assigned)
+        ->withSession([PlanCalendarEventsFilter::SESSION_KEY => PlanCalendarEventsFilter::All->value])
         ->get(route('plan-calendar-view', ['month' => '2026-11']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('days.9.events.0.awaitsChangeAcknowledgement', true)
@@ -95,13 +99,13 @@ test('it flags the changed event only for the assigned user until the change is 
         );
 });
 
-test('it flags the change for the assigned user even when the staff of the month is hidden', function () {
+test('it does not flag the change for the assigned user while the staff of the month is hidden', function () {
     $this->actingAs($this->assigned)
         ->get(route('plan-calendar-view', ['month' => '2026-11']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('staffVisible', false)
             ->where('days.9.events.0.assignments.operator_1', null)
-            ->where('days.9.events.0.awaitsChangeAcknowledgement', true)
+            ->where('days.9.events.0.awaitsChangeAcknowledgement', false)
         );
 });
 

@@ -5,6 +5,7 @@ use App\Models\EmailNotificationLog;
 use App\Models\PermissionGroup;
 use App\Models\PlanAvailability;
 use App\Models\PlanEvent;
+use App\Models\PlanMonthSetting;
 use App\Models\User;
 
 const READY_EVENT_DAY = '2026-11-10';
@@ -71,6 +72,7 @@ beforeEach(function () {
         ->for(PermissionGroup::factory()->viewers())
         ->create(['name' => 'Alžběta', 'surname' => 'Nováková']);
 
+    PlanMonthSetting::factory()->staffShown()->create(['month' => '2026-11']);
     $this->event = PlanEvent::factory()->create(['date' => READY_EVENT_DAY, 'name' => READY_EVENT_NAME, 'operator_1' => $this->operator->id]);
     PlanAvailability::factory()->for($this->operator)->create(['date' => READY_EVENT_DAY]);
     PlanAvailability::factory()->for($this->operator)->create(['date' => READY_EMPTY_DAY]);

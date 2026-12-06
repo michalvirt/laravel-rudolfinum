@@ -237,7 +237,9 @@ Rotates the remember token and signs the user out of the other sessions (databas
 
 #### `GET /calendar?month=YYYY-MM`
 
-Props: `month`, `monthLabel`, `previousMonth`, `nextMonth`, `currentMonth`, `weekdays[]` (Monday first), `weeks[][]` of `{ date, day, isCurrentMonth, isToday }`. An invalid `month` returns a validation error.
+Props: `month`, `monthLabel`, `previousMonth`, `nextMonth`, `currentMonth`, `weekdays[]` (Monday first), `weeks[][]` of `{ date, day, isCurrentMonth, isToday, categories[], hasAssignedEvent, isReadyToWork }`. An invalid `month` returns a validation error.
+
+`categories[]` (each `{ id, label, background_color, font_color }` once per day) and `hasAssignedEvent` describe only the events of the signed-in user. On a day whose month has its staff hidden in the plan calendar view ("Show operators and engineers in view" off, or no setting), `categories` is empty and `hasAssignedEvent` is `false`, so the calendar never reveals an assignment the plan calendar view hides. `isReadyToWork` does not depend on the staff visibility.
 
 ### Plan calendar
 
@@ -259,9 +261,9 @@ In the view, `assignments` are all `null` unless the month is made visible. The 
 
 The view page also returns `eventsFilter` (`mine` or `all`, the choice of the user) and `eventsFilterFallback`. With `mine`, only the events where the user is an operator or an engineer are listed. When the user has no such event in the month, or the staff of the month is hidden, all events are listed, `eventsFilterFallback` is `true` and the choice stays `mine`. The edit page has no filter and always lists all events.
 
-`days[].myEventNames` (view page) lists the names of the events of that day the signed-in user is assigned to as operator or engineer, whether the staff of the month is shown or not and whatever the events filter is. It is computed for the viewer only and tells nothing about other users. The "Ready to work" confirmation dialog uses it. It is empty on the edit page.
+`days[].myEventNames` (view page) lists the names of the events of that day the signed-in user is assigned to as operator or engineer, whatever the events filter is, but only while the staff of the month is shown; it is empty while the staff is hidden. It is computed for the viewer only and tells nothing about other users. The "Ready to work" confirmation dialog uses it. It is empty on the edit page.
 
-`awaitsChangeAcknowledgement` is `true` only on the view page, only for a user assigned to the event, while `originalTextChanged` is `true` and that user has not confirmed the change yet. It is independent of the month's staff visibility. The page shows the orange row and the confirm button for such events only.
+`awaitsChangeAcknowledgement` is `true` only on the view page, only while the staff of the month is shown, only for a user assigned to the event, while `originalTextChanged` is `true` and that user has not confirmed the change yet. The page shows the orange row and the confirm button for such events only.
 
 #### `POST /plan-events/{planEvent}/change-acknowledgement`
 
@@ -300,6 +302,8 @@ The response is a file download (`Content-Disposition: attachment`), not an Iner
 | --------- | ----------------- |
 | `month`   | required, `Y-m`   |
 | `visible` | required, boolean |
+
+Switching a hidden month to visible marks every event of the month with `original_text_changed` as acknowledged by the users assigned to it at that moment (`plan_event_change_acknowledgements`), in the same transaction. Changes accepted while the month was hidden are therefore never flagged in the view, and no email is sent for them. Saving a month that is already visible, or hiding it, acknowledges nothing.
 
 ### Plan events
 

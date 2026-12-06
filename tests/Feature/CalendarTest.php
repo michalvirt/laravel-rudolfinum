@@ -5,11 +5,15 @@ use App\Models\PlanAvailability;
 use App\Models\PlanEvent;
 use App\Models\PlanEventCategory;
 use App\Models\PlanEventObject;
+use App\Models\PlanMonthSetting;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->for(PermissionGroup::factory()->administrators())->create());
+    foreach (['2026-08', '2026-09', '2026-10'] as $month) {
+        PlanMonthSetting::factory()->staffShown()->create(['month' => $month]);
+    }
 });
 
 test('it shows the current month by default', function () {
@@ -175,6 +179,30 @@ test('it tells whether the user is assigned to an event of a day, also when it h
             ->where('weeks.3.3.hasAssignedEvent', false)
             ->where('weeks.3.4.hasAssignedEvent', false)
             ->where('weeks', fn ($weeks) => collect($weeks)->flatten(1)->where('hasAssignedEvent', true)->count() === 2)
+        );
+});
+
+test('it does not tell the assigned events of a month whose staff is hidden', function () {
+    $user = User::factory()->for(PermissionGroup::factory()->viewers())->create();
+    PlanMonthSetting::where('month', '2026-09')->update(['staff_visible' => false]);
+    $hidden = PlanEvent::factory()->create(['date' => '2026-09-30', 'operator_1' => $user->id]);
+    PlanEventObject::factory()->for($hidden, 'planEvent')->create();
+    PlanAvailability::factory()->for($user)->create(['date' => '2026-09-30']);
+    $shown = PlanEvent::factory()->create(['date' => '2026-10-01', 'operator_1' => $user->id]);
+    PlanEventObject::factory()->for($shown, 'planEvent')->create();
+    PlanEvent::factory()->create(['date' => '2026-11-01', 'operator_1' => $user->id]);
+
+    $this->actingAs($user)
+        ->get(route('calendar', ['month' => '2026-10']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('weeks.0.2.date', '2026-09-30')
+            ->has('weeks.0.2.categories', 0)
+            ->where('weeks.0.2.hasAssignedEvent', false)
+            ->where('weeks.0.2.isReadyToWork', true)
+            ->has('weeks.0.3.categories', 1)
+            ->where('weeks.0.3.hasAssignedEvent', true)
+            ->where('weeks.4.6.date', '2026-11-01')
+            ->where('weeks.4.6.hasAssignedEvent', false)
         );
 });
 

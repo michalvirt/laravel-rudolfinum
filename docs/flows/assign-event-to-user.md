@@ -76,7 +76,7 @@ Rules:
 - Requires `plan-calendar.view`. A user always changes **only their own** days.
 - Only **today and later days** can be changed (current and future months, by the server's date, for selecting and clearing). Earlier days and past months are read-only: the checkbox is disabled per day (`day.date >= today`, `today` comes from the server) and the request is rejected.
 - One row per user and date (unique index). Deleting a user deletes their days.
-- **Clearing a day asks for a confirmation** (a full-screen dialog on phones, nothing is sent before "Confirm"; "Cancel" leaves the day selected). It names the date. When the user is assigned to events of that day (`days[].myEventNames`, computed for the signed-in user only, also while the staff of the month is hidden) it lists them and says that the user will be removed from them and that the planners and administrators will be notified. Without an event it only asks to confirm. Selecting a day needs no dialog.
+- **Clearing a day asks for a confirmation** (a full-screen dialog on phones, nothing is sent before "Confirm"; "Cancel" leaves the day selected). It names the date. When the user is assigned to events of that day (`days[].myEventNames`, computed for the signed-in user only and empty while the staff of the month is hidden) it lists them and says that the user will be removed from them and that the planners and administrators will be notified. Without an event it only asks to confirm. Selecting a day needs no dialog.
 - **Clearing a day removes the user from its events.** In one transaction the availability is deleted and the user's operator and engineer positions on the events of that date are emptied (other dates and other users are untouched). Nothing happens when the user has no availability on the day, so a repeated request changes and sends nothing.
 - **Notification:** only when the user was removed from at least one event, the `plan_availability_removed` email (operator, date, event names) goes after the commit to every user with `planAvailabilityRemoved.notification` (Planners and Administrators by default, the user who cleared the day included), see [email-notifications.md](email-notifications.md). A day without an event only deletes the availability.
 - The selection time is the queue: `PlanCalendarBuilder` orders `availableUserIds` by `created_at`, so the earliest selector is listed first.
@@ -160,6 +160,9 @@ sequenceDiagram
     P->>UI: Toggle "show staff" for the month
     UI->>C: PUT /plan-calendar-edit/staff-visibility { month: "2026-11", visible: true }
     C->>DB: upsert plan_month_settings (month, staff_visible)
+    opt the month was hidden and is now visible
+        C->>DB: acknowledge every changed event of the month<br/>for the users assigned to it (no email)
+    end
     C-->>UI: redirect back
     V->>V: Opens /plan-calendar-view?month=2026-11
     Note over V: Assignments are included only while the month is visible
@@ -167,6 +170,11 @@ sequenceDiagram
 
 - The planner always sees assignments on the edit page.
 - The plan calendar view hides them until the month is switched on. A month without a setting is hidden.
+- While a month is hidden, nothing tells a user that they are assigned to its events:
+    - the calendar page (`/calendar`) shows no category chips and no "assigned" marker on its days (the "Ready to work" marker stays);
+    - the plan calendar view has no orange row and no "I know about the change" button (`awaitsChangeAcknowledgement` is `false`);
+    - the "Ready to work" confirmation dialog does not list the user's events (`myEventNames` is empty).
+- Switching a hidden month on forgets the changes accepted while it was hidden: every changed event of the month counts as acknowledged by the users assigned to it at that moment, and no email is sent. Changes accepted afterwards are flagged and emailed as usual. Saving a month that is already visible changes nothing.
 
 ## 4a. The screens on phones and tablets, the export and the theme
 
@@ -214,4 +222,6 @@ sequenceDiagram
 | Clear a day the user is assigned to events of            | The user is removed from them, planners are mailed.  |
 | Clear a day without an event                             | Only the availability is deleted, no email.          |
 | Export a month while its staff is hidden                 | The Operators and Technics columns are empty.        |
+| Open the calendar page for a month with hidden staff     | No categories and no "assigned" marker on its days.  |
+| Show a month whose events changed while it was hidden    | The changes are acknowledged, no flag, no email.     |
 | Toggle the theme, then save the profile                  | The saved theme wins, the session toggle is cleared. |
