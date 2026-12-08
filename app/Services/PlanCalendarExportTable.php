@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
  * The plan calendar of one month as a table for the XLSX and PDF exports: one row per event.
  *
  * It always lists all events (the "My events" filter does not apply) and follows the visibility of the staff of the
- * month, so the staff columns are empty for everybody while the staff is hidden. Neither the "Ready to work" days
- * nor the acknowledgement state of the changes is part of it.
+ * month unless the staff is revealed, so the staff columns are empty while the staff is hidden. Neither the
+ * "Ready to work" days nor the acknowledgement state of the changes is part of it.
  */
 class PlanCalendarExportTable
 {
@@ -36,11 +36,12 @@ class PlanCalendarExportTable
      * Build the table of a month.
      *
      * @param  string|null  $requestedMonth  a month formatted as Y-m, the current month when empty
+     * @param  bool  $revealStaff  whether to list the operators and engineers of a month whose staff is not shown
      * @return array{month: string, monthLabel: string, staffVisible: bool, headings: list<string>, rows: list<array{date: CarbonImmutable, weekday: string, category: string, event: string, objects: string, operators: string, technics: string}>}
      */
-    public function month(?string $requestedMonth): array
+    public function month(?string $requestedMonth, bool $revealStaff = false): array
     {
-        $calendar = $this->builder->month($requestedMonth);
+        $calendar = $this->builder->month($requestedMonth, revealStaff: $revealStaff);
         $staffNames = [];
 
         foreach ($this->builder->staff() as $member) {
