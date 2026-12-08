@@ -117,7 +117,7 @@ test('it shares the authenticated user and permissions with the frontend', funct
             ->where('auth.user.id', $user->id)
             ->where('auth.user.email', $user->email)
             ->where('auth.user.permission_group', 'Planners')
-            ->where('auth.user.permissions', ['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification', 'planAvailabilityRemoved.notification'])
+            ->where('auth.user.permissions', ['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification', 'planAvailabilityRemoved.notification', 'planMonthPublished.notification', 'planAssignmentChange.notification'])
             ->missing('auth.user.password')
         );
 });

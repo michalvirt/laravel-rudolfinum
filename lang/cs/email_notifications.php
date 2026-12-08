@@ -31,6 +31,32 @@ return [
         ],
     ],
 
+    'plan_event' => [
+        'line' => ':date (:weekday): :name',
+        'objects' => '    Objekty: :objects',
+    ],
+
+    'plan_month_published' => [
+        'published' => [
+            'subject' => 'Plán na :month byl zveřejněn',
+            'body' => "Plán na :month byl zveřejněn. Jste přiřazeni k těmto akcím:\n\n"
+                .':events',
+        ],
+    ],
+
+    'plan_assignment_change' => [
+        'assigned' => [
+            'subject' => 'Byli jste přiřazeni k akci dne :date',
+            'body' => "Byli jste přiřazeni k akci v plánu:\n\n"
+                .':event',
+        ],
+        'unassigned' => [
+            'subject' => 'Byli jste odebráni z akce dne :date',
+            'body' => "Byli jste odebráni z akce v plánu:\n\n"
+                .':event',
+        ],
+    ],
+
     'plan_availability_removed' => [
         'removed' => [
             'subject' => ':operator zrušil(a) dostupnost dne :date',

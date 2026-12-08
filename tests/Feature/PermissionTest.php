@@ -56,5 +56,5 @@ test('it grants nothing to a user without a permission group', function () {
 test('it lists the permission values of a user', function () {
     $user = User::factory()->for(PermissionGroup::factory()->administrators())->create();
 
-    expect($user->permissionValues())->toBe(['calendar.view', 'plan-calendar.view', 'accounts.manage', 'plan-import.manage', 'plan-calendar.edit', 'plan-categories.manage', 'email-notifications.manage', 'reports.manage', 'importGoogleSheet.notification', 'planEventChange.notification', 'planAvailabilityRemoved.notification']);
+    expect($user->permissionValues())->toBe(['calendar.view', 'plan-calendar.view', 'accounts.manage', 'plan-import.manage', 'plan-calendar.edit', 'plan-categories.manage', 'email-notifications.manage', 'reports.manage', 'plan-month.unpublish', 'importGoogleSheet.notification', 'planEventChange.notification', 'planAvailabilityRemoved.notification', 'planMonthPublished.notification', 'planAssignmentChange.notification']);
 });

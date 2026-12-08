@@ -44,18 +44,19 @@ class PermissionGroupFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'name' => PermissionGroupName::Planners->value,
-            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::EditPlanCalendar, Permission::ReceivePlanEventChangeNotification, Permission::ReceivePlanAvailabilityRemovedNotification],
+            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::EditPlanCalendar, Permission::ReceivePlanEventChangeNotification, Permission::ReceivePlanAvailabilityRemovedNotification, Permission::ReceivePlanMonthPublishedNotification, Permission::ReceivePlanAssignmentChangeNotification],
         ]);
     }
 
     /**
-     * Indicate that the group may view the calendar and the plan calendar.
+     * Indicate that the group may view the calendar and the plan calendar and is told about the events its users
+     * are assigned to.
      */
     public function viewers(): static
     {
         return $this->state(fn (array $attributes) => [
             'name' => PermissionGroupName::Viewers->value,
-            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::ReceivePlanEventChangeNotification],
+            'permissions' => [Permission::ViewCalendar, Permission::ViewPlanCalendar, Permission::ReceivePlanEventChangeNotification, Permission::ReceivePlanMonthPublishedNotification, Permission::ReceivePlanAssignmentChangeNotification],
         ]);
     }
 }

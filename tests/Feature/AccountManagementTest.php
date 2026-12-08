@@ -95,6 +95,8 @@ test('it lists the notification permissions of accounts and groups', function ()
                 ['value' => 'importGoogleSheet.notification', 'label' => 'Notifikace importu z Google Sheet'],
                 ['value' => 'planEventChange.notification', 'label' => 'Notifikace změny události v plánu'],
                 ['value' => 'planAvailabilityRemoved.notification', 'label' => 'Notifikace zrušení dostupnosti'],
+                ['value' => 'planMonthPublished.notification', 'label' => 'Notifikace zveřejnění měsíce v plánu'],
+                ['value' => 'planAssignmentChange.notification', 'label' => 'Notifikace změny přiřazení v plánu'],
             ])
         );
 });
@@ -143,7 +145,7 @@ test('it grants the permissions set on the account', function () {
     expect($account->hasPermission(Permission::ReceiveImportGoogleSheetNotification))->toBeTrue()
         ->and($account->hasPermission(Permission::ViewCalendar))->toBeTrue()
         ->and($account->hasPermission(Permission::ManageAccounts))->toBeFalse()
-        ->and($account->permissionValues())->toEqualCanonicalizing(['calendar.view', 'plan-calendar.view', 'planEventChange.notification', 'importGoogleSheet.notification']);
+        ->and($account->permissionValues())->toEqualCanonicalizing(['calendar.view', 'plan-calendar.view', 'planEventChange.notification', 'planMonthPublished.notification', 'planAssignmentChange.notification', 'importGoogleSheet.notification']);
 });
 
 test('it creates an account', function () {

@@ -72,7 +72,7 @@ function planViewLayoutMetrics(mixed $page): array
                 readyLabelCount: readyLabels.length,
                 previous: box(document.querySelector('[aria-label="Previous month"]')),
                 next: box(document.querySelector('[aria-label="Next month"]')),
-                today: box([...document.querySelectorAll('a,button')].find((element) => element.textContent.trim() === 'Today')),
+                today: box([...document.querySelectorAll('a,button')].find((element) => element.textContent.trim() === 'Current month')),
                 title: box(document.querySelector('h1')),
                 innerWidth: window.innerWidth,
             };
