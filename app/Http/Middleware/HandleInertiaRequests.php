@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AppIconPosition;
 use App\Enums\ColorScheme;
 use App\Enums\Locale;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'icon_position' => (AppIconPosition::tryFrom((string) config('app.icon_position')) ?? AppIconPosition::Start)->value,
             'color_scheme' => ($user === null ? ColorScheme::Light : $user->color_scheme)->value,
             'active_color_scheme' => ($user === null ? ColorScheme::Light : $user->activeColorScheme())->value,
             'locale' => app()->getLocale(),

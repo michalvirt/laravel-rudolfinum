@@ -50,7 +50,7 @@ test('it names the weekdays and the month in the language of the user', function
             ->where('monthLabel', $monthLabel)
         );
 })->with([
-    'Czech' => ['cs', 'úterý', 'únor 2028'],
+    'Czech' => ['cs', 'úterý', 'Únor 2028'],
     'English' => ['en', 'Tuesday', 'February 2028'],
 ]);
 

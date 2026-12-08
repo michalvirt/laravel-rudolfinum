@@ -10,6 +10,7 @@ use App\Models\PlanMonthSetting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class PlanCalendarBuilder
 {
@@ -100,7 +101,7 @@ class PlanCalendarBuilder
         return [
             ...($onlyAssignedTo === null ? [] : ['eventsFilterFallback' => $eventsFilterFallback]),
             'month' => $month->format('Y-m'),
-            'monthLabel' => $month->translatedFormat('F Y'),
+            'monthLabel' => Str::ucfirst($month->translatedFormat('F Y')),
             'previousMonth' => $month->subMonthNoOverflow()->format('Y-m'),
             'nextMonth' => $month->addMonthNoOverflow()->format('Y-m'),
             'currentMonth' => $today->format('Y-m'),

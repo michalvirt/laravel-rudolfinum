@@ -32,7 +32,7 @@
             <tbody>
                 @forelse ($rows as $row)
                     <tr>
-                        <td>{{ $row['date']->format('d.m.Y') }} {{ mb_substr($row['weekday'], 0, 2) }}</td>
+                        <td>{{ $row['date']->format('d.m.Y') }} {{ Str::ucfirst(mb_substr($row['weekday'], 0, 2)) }}</td>
                         <td>{{ $row['category'] }}</td>
                         <td>{{ $row['event'] }}</td>
                         <td>{{ $row['objects'] }}</td>

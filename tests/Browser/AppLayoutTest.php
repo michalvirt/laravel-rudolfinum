@@ -66,3 +66,26 @@ test('it shows the horizontal navigation and no hamburger', function (int $width
         ->assertScript('document.querySelector(\'header\').scrollWidth <= window.innerWidth')
         ->assertNoJavaScriptErrors();
 })->with('horizontal navigation viewports');
+
+test('it opens the profile from the name of the user in the horizontal navigation', function (int $width, int $height) {
+    $this->actingAs($this->administrator);
+
+    visit(route('reports.index'))->resize($width, $height)
+        ->assertDontSeeIn('[role="tablist"]', 'Home')
+        ->click('header a[href="/"]')
+        ->assertPathIs('/')
+        ->assertAttribute('header a[href="/"]', 'aria-current', 'page')
+        ->assertNoJavaScriptErrors();
+})->with('horizontal navigation viewports');
+
+test('it opens the profile from the name of the user in the drawer', function (int $width, int $height) {
+    $this->actingAs($this->administrator);
+
+    visit(route('reports.index'))->resize($width, $height)
+        ->click('[aria-label="Open navigation menu"]')
+        ->assertDontSeeIn('.MuiDrawer-paper', 'Home')
+        ->click('.MuiDrawer-paper a[href="/"]')
+        ->assertPathIs('/')
+        ->assertMissing('.MuiDrawer-paper')
+        ->assertNoJavaScriptErrors();
+})->with('drawer viewports');

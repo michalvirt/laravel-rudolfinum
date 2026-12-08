@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ShowCalendarRequest;
 use App\Services\PlanCalendarBuilder;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,12 +47,12 @@ class CalendarController extends Controller
 
         return Inertia::render('calendar', [
             'month' => $month->format('Y-m'),
-            'monthLabel' => $month->translatedFormat('F Y'),
+            'monthLabel' => Str::ucfirst($month->translatedFormat('F Y')),
             'previousMonth' => $month->subMonthNoOverflow()->format('Y-m'),
             'nextMonth' => $month->addMonthNoOverflow()->format('Y-m'),
             'currentMonth' => $today->format('Y-m'),
             'weekdays' => collect(range(0, 6))
-                ->map(fn (int $offset): string => $gridStart->addDays($offset)->translatedFormat('D'))
+                ->map(fn (int $offset): string => Str::ucfirst($gridStart->addDays($offset)->minDayName))
                 ->all(),
             'weeks' => array_chunk($days, 7),
         ]);

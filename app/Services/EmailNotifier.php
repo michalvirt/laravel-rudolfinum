@@ -126,7 +126,7 @@ class EmailNotifier
     public function notifyPlanMonthPublished(string $month, Collection $events): Collection
     {
         $language = EmailNotificationActionSetting::for(EmailNotificationAction::PlanMonthPublished)->language->value;
-        $monthLabel = CarbonImmutable::createFromFormat('!Y-m', $month)->settings(['locale' => $language])->translatedFormat('F Y');
+        $monthLabel = Str::ucfirst(CarbonImmutable::createFromFormat('!Y-m', $month)->settings(['locale' => $language])->translatedFormat('F Y'));
 
         return $events
             ->flatMap(fn (PlanEvent $event): array => $event->assignedUserIds())

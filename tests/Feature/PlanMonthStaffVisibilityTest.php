@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\EmailNotificationAction;
+use App\Enums\EmailNotificationLanguage;
+use App\Models\EmailNotificationActionSetting;
 use App\Models\EmailNotificationLog;
 use App\Models\GoogleSheetImport;
 use App\Models\PermissionGroup;
@@ -144,6 +146,17 @@ test('it sends every assigned user one email with all of their events of the pub
             .'2026-11-20 (Friday): (empty)')
         ->and($logs->firstWhere('receiver_id', $engineer->id)->body)->toContain('2026-11-10 (Tuesday): 19:30 Koncert')
         ->not->toContain('2026-11-03');
+});
+
+test('it names the published month with a capital letter in Czech', function () {
+    EmailNotificationActionSetting::for(EmailNotificationAction::PlanMonthPublished)->update(['language' => EmailNotificationLanguage::Czech]);
+    $this->operator->permissionGroup()->associate(PermissionGroup::factory()->viewers()->create())->save();
+
+    $this->actingAs($this->planner)
+        ->put(route('plan-calendar-edit.staff-visibility'), ['month' => '2026-11', 'visible' => true]);
+
+    expect(EmailNotificationLog::where('action', EmailNotificationAction::PlanMonthPublished)->sole()->subject)
+        ->toBe('Plán na Listopad 2026 byl zveřejněn');
 });
 
 test('it does not send the published month again when the month is saved as shown again', function () {

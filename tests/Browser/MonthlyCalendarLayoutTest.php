@@ -45,7 +45,7 @@ test('it lists every day of the month on phones and portrait tablets', function 
     JS);
 
     expect($metrics['count'])->toBe(30)
-        ->and($metrics['first'])->toContain('Sun')
+        ->and($metrics['first'])->toBe('1Su')
         ->and($metrics['minRowHeight'])->toBeGreaterThanOrEqual(48)
         ->and($metrics['todayTop'])->toBeGreaterThanOrEqual(0)
         ->and($metrics['todayBottom'])->toBeLessThanOrEqual($metrics['innerHeight'])
@@ -61,8 +61,7 @@ test('it shows the seven column grid on landscape tablets and desktop', function
 
     $page->assertVisible('[data-testid="calendar-grid"]')
         ->assertMissing('[data-testid="calendar-list"]')
-        ->assertSee('Mon')
-        ->assertSee('Sun')
+        ->assertScript('[...document.querySelectorAll(\'[data-testid="calendar-grid"] h6\')].map((weekday) => weekday.textContent).join(" ")', 'Mo Tu We Th Fr Sa Su')
         ->assertScript('getComputedStyle(document.querySelector(\'[data-testid="calendar-grid"] > div\')).gridTemplateColumns.split(" ").length === 7')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->assertNoJavaScriptErrors();

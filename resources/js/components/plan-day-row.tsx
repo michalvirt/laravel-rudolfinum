@@ -163,7 +163,8 @@ export default function PlanDayRow({
                 >
                     {formatDate(day.date)}{' '}
                     <Box component="span" sx={{ ml: 0.5 }}>
-                        {day.weekday.slice(0, 2)}
+                        {day.weekday.charAt(0).toUpperCase() +
+                            day.weekday.charAt(1)}
                     </Box>
                 </Typography>
                 {categories.length > 0 && (
