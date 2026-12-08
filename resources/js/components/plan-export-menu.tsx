@@ -1,20 +1,31 @@
 import DownloadIcon from '@mui/icons-material/Download';
 import { Box, Button, Menu, MenuItem, Typography } from '@mui/material';
 import { useState } from 'react';
+import exportEditPdf from '@/actions/App/Http/Controllers/PlanCalendarEditPdfExportController';
+import exportEditXlsx from '@/actions/App/Http/Controllers/PlanCalendarEditXlsxExportController';
 import exportPdf from '@/actions/App/Http/Controllers/PlanCalendarPdfExportController';
 import exportXlsx from '@/actions/App/Http/Controllers/PlanCalendarXlsxExportController';
 import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * Menu with the XLSX and PDF export of the month shown on the page. The files
- * always hold all events of the month (the events filter does not apply). The
- * links are plain downloads, so they are not Inertia visits.
+ * always hold all events of the month (the events filter does not apply). With
+ * `revealStaff` (the edit page) they list the staff even while it is hidden in
+ * the view. The links are plain downloads, so they are not Inertia visits.
  */
-export default function PlanExportMenu({ month }: { month: string }) {
+export default function PlanExportMenu({
+    month,
+    revealStaff = false,
+}: {
+    month: string;
+    revealStaff?: boolean;
+}) {
     const { t } = useTranslation();
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const close = () => setAnchor(null);
     const query = { query: { month } };
+    const xlsxUrl = (revealStaff ? exportEditXlsx : exportXlsx)(query).url;
+    const pdfUrl = (revealStaff ? exportEditPdf : exportPdf)(query).url;
 
     return (
         <>
@@ -44,7 +55,7 @@ export default function PlanExportMenu({ month }: { month: string }) {
                 </Box>
                 <MenuItem
                     component="a"
-                    href={exportXlsx(query).url}
+                    href={xlsxUrl}
                     download
                     onClick={close}
                     sx={{ minHeight: 48 }}
@@ -53,7 +64,7 @@ export default function PlanExportMenu({ month }: { month: string }) {
                 </MenuItem>
                 <MenuItem
                     component="a"
-                    href={exportPdf(query).url}
+                    href={pdfUrl}
                     download
                     onClick={close}
                     sx={{ minHeight: 48 }}

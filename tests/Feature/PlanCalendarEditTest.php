@@ -8,6 +8,7 @@ use App\Models\PlanEventObject;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 beforeEach(function () {
     $this->planner = User::factory()->for(PermissionGroup::factory()->planners())->create();
@@ -18,6 +19,8 @@ test('it redirects guests to the login form', function () {
     $object = PlanEventObject::factory()->create();
 
     $this->get(route('plan-calendar-edit'))->assertRedirect(route('login'));
+    $this->get(route('plan-calendar-edit.export.xlsx'))->assertRedirect(route('login'));
+    $this->get(route('plan-calendar-edit.export.pdf'))->assertRedirect(route('login'));
     $this->post(route('plan-events.store'), ['date' => '2026-11-01'])->assertRedirect(route('login'));
     $this->put(route('plan-events.update', $event), ['show_original_text' => false])->assertRedirect(route('login'));
     $this->delete(route('plan-events.destroy', $event))->assertRedirect(route('login'));
@@ -35,6 +38,8 @@ test('it forbids every edit action without the edit plan calendar permission', f
     $this->actingAs(User::factory()->for(PermissionGroup::factory()->viewers())->create());
 
     $this->get(route('plan-calendar-edit'))->assertForbidden();
+    $this->get(route('plan-calendar-edit.export.xlsx'))->assertForbidden();
+    $this->get(route('plan-calendar-edit.export.pdf'))->assertForbidden();
     $this->post(route('plan-events.store'), ['date' => '2026-11-01'])->assertForbidden();
     $this->put(route('plan-events.update', $event), ['show_original_text' => false])->assertForbidden();
     $this->delete(route('plan-events.destroy', $event))->assertForbidden();
@@ -98,6 +103,40 @@ test('it includes the sheet comment of an event and leaves a hand-added event wi
 test('it rejects an invalid month', function () {
     $this->actingAs($this->planner)
         ->get(route('plan-calendar-edit', ['month' => 'invalid']))
+        ->assertSessionHasErrors('month');
+});
+
+test('it exports the staff of a month even while it is hidden in the view', function () {
+    $operator = User::factory()->create(['name' => 'Jan', 'surname' => 'Novák']);
+    $engineer = User::factory()->create(['name' => 'Eva', 'surname' => 'Malá']);
+    PlanEvent::factory()->create(['date' => '2026-11-03', 'operator_1' => $operator->id, 'engineer_1' => $engineer->id]);
+
+    $this->actingAs($this->planner);
+
+    $staffColumnsOf = function (string $routeName): array {
+        $path = tempnam(sys_get_temp_dir(), 'plan');
+        file_put_contents($path, $this->get(route($routeName, ['month' => '2026-11']))->assertOk()->streamedContent());
+        $row = IOFactory::load($path)->getActiveSheet()->rangeToArray('E2:F2')[0];
+        unlink($path);
+
+        return $row;
+    };
+
+    expect($staffColumnsOf('plan-calendar-edit.export.xlsx'))->toBe(['Jan Novák', 'Eva Malá'])
+        ->and($staffColumnsOf('plan-calendar-view.export.xlsx'))->toBe([null, null]);
+});
+
+test('it exports a month as a PDF file', function () {
+    $this->actingAs($this->planner)
+        ->get(route('plan-calendar-edit.export.pdf', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertDownload('plan-calendar-2026-11.pdf')
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('it rejects the export of an invalid month', function () {
+    $this->actingAs($this->planner)
+        ->get(route('plan-calendar-edit.export.xlsx', ['month' => 'invalid']))
         ->assertSessionHasErrors('month');
 });
 

@@ -38,6 +38,7 @@ import {
 import FlashSnackbar from '@/components/flash-snackbar';
 import PageContainer from '@/components/page-container';
 import PlanDayRow, { PlanDayList } from '@/components/plan-day-row';
+import PlanExportMenu from '@/components/plan-export-menu';
 import PlanMonthNavigation from '@/components/plan-month-navigation';
 import PlanReadinessDialog from '@/components/plan-readiness-dialog';
 import PlanObjectChip from '@/components/plan-object-chip';
@@ -647,6 +648,10 @@ export default function PlanCalendarEdit({
                                 }
                                 label={t('plan_edit.show_staff')}
                                 sx={{ m: 0 }}
+                            />
+                            <PlanExportMenu
+                                month={calendar.month}
+                                revealStaff
                             />
                         </>
                     }

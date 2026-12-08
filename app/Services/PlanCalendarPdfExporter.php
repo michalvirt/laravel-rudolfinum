@@ -18,10 +18,11 @@ class PlanCalendarPdfExporter
      * The PDF uses DejaVu Sans (bundled with dompdf), so Czech diacritics are printed correctly.
      *
      * @param  string|null  $requestedMonth  a month formatted as Y-m, the current month when empty
+     * @param  bool  $revealStaff  whether to list the operators and engineers of a month whose staff is not shown
      */
-    public function download(?string $requestedMonth): Response
+    public function download(?string $requestedMonth, bool $revealStaff = false): Response
     {
-        $table = $this->table->month($requestedMonth);
+        $table = $this->table->month($requestedMonth, $revealStaff);
 
         return Pdf::loadView('exports.plan-calendar-pdf', $table)
             ->setPaper('a4', 'landscape')

@@ -13,6 +13,8 @@ use App\Http\Controllers\EmailNotificationSendController;
 use App\Http\Controllers\PermissionGroupNotificationPermissionController;
 use App\Http\Controllers\PlanCalendarAvailabilityController;
 use App\Http\Controllers\PlanCalendarEditController;
+use App\Http\Controllers\PlanCalendarEditPdfExportController;
+use App\Http\Controllers\PlanCalendarEditXlsxExportController;
 use App\Http\Controllers\PlanCalendarEventsFilterController;
 use App\Http\Controllers\PlanCalendarPdfExportController;
 use App\Http\Controllers\PlanCalendarStaffVisibilityController;
@@ -81,6 +83,10 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:'.Permission::EditPlanCalendar->value)->group(function () {
         Route::get('/plan-calendar-edit', PlanCalendarEditController::class)->name('plan-calendar-edit');
+        Route::get('/plan-calendar-edit/export/xlsx', PlanCalendarEditXlsxExportController::class)
+            ->name('plan-calendar-edit.export.xlsx');
+        Route::get('/plan-calendar-edit/export/pdf', PlanCalendarEditPdfExportController::class)
+            ->name('plan-calendar-edit.export.pdf');
         Route::put('/plan-calendar-edit/staff-visibility', PlanCalendarStaffVisibilityController::class)
             ->name('plan-calendar-edit.staff-visibility');
         Route::resource('plan-events', PlanEventController::class)

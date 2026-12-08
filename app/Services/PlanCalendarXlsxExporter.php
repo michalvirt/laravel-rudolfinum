@@ -20,10 +20,11 @@ class PlanCalendarXlsxExporter
      * Download the plan calendar of a month as `plan-calendar-YYYY-MM.xlsx`.
      *
      * @param  string|null  $requestedMonth  a month formatted as Y-m, the current month when empty
+     * @param  bool  $revealStaff  whether to list the operators and engineers of a month whose staff is not shown
      */
-    public function download(?string $requestedMonth): StreamedResponse
+    public function download(?string $requestedMonth, bool $revealStaff = false): StreamedResponse
     {
-        $table = $this->table->month($requestedMonth);
+        $table = $this->table->month($requestedMonth, $revealStaff);
 
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
