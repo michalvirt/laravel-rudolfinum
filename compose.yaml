@@ -45,6 +45,7 @@ services:
             target: runtime
             args:
                 VITE_APP_NAME: ${APP_NAME:-Laravel}
+                APP_ICON: ${APP_ICON:-}
                 COMPOSER_DEV: ${COMPOSER_DEV:-false}
         restart: unless-stopped
         init: true
@@ -65,6 +66,8 @@ services:
             RUN_SEED: ${RUN_SEED:-0}
 
             APP_NAME: ${APP_NAME:-Laravel}
+            APP_ICON: ${APP_ICON:-}
+            APP_ICON_POSITION: ${APP_ICON_POSITION:-start}
             APP_ENV: production
             APP_DEBUG: ${APP_DEBUG:-0}
             APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production}

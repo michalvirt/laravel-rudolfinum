@@ -53,9 +53,12 @@ Compose builds `rudolfinum-app:production`, `rudolfinum-web:production`, and `ru
 
 ## Build arguments
 
-| Argument        | Default   | Used for                                                    |
-| --------------- | --------- | ----------------------------------------------------------- |
-| `VITE_APP_NAME` | `Laravel` | Application name compiled into the frontend and SSR bundle. |
+| Argument        | Default   | Used for                                                                                              |
+| --------------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `VITE_APP_NAME` | `Laravel` | Application name compiled into the frontend and SSR bundle.                                           |
+| `APP_ICON`      | empty     | Material icon compiled into the frontend bundle and generated as the favicons into `public/app-icon`. |
+
+Pass the same `APP_ICON` to the running container, which links the generated favicons only when it is set. Compose passes `APP_ICON` from `.env.production` to both the build and the container.
 
 PHP 8.5 and Node 22 are pinned in the `Dockerfile`. Podman rejects a `COPY --from` stage whose `FROM` line still contains a variable, so those versions are not build arguments.
 

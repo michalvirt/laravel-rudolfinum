@@ -13,6 +13,8 @@
 #   PHP_VERSION    PHP minor version of the build and runtime images.
 #   NODE_VERSION   Node major version used to build the assets.
 #   VITE_APP_NAME  Application name compiled into the JavaScript bundle (same as APP_NAME).
+#   APP_ICON       Material icon compiled into the JavaScript bundle and generated as the favicons
+#                  (same as APP_ICON of the container, empty for none).
 #   COMPOSER_DEV   "true" also installs the require-dev packages. Only needed for RUN_SEED=1, because the
 #                  seeders use the model factories, which need Faker.
 
@@ -82,8 +84,10 @@ FROM vendor AS assets
 
 ARG COMPOSER_DEV=false
 ARG VITE_APP_NAME=Laravel
+ARG APP_ICON=
 
-ENV VITE_APP_NAME=${VITE_APP_NAME}
+ENV VITE_APP_NAME=${VITE_APP_NAME} \
+    APP_ICON=${APP_ICON}
 
 # Debian build stage: the Vite toolchain ships glibc binaries. Node is copied from the official image.
 COPY --from=node_bin /usr/local/bin/node /usr/local/bin/node
