@@ -52,11 +52,15 @@ return new class extends Migration
                 Permission::EditPlanCalendar,
                 Permission::ReceivePlanEventChangeNotification,
                 Permission::ReceivePlanAvailabilityRemovedNotification,
+                Permission::ReceivePlanMonthPublishedNotification,
+                Permission::ReceivePlanAssignmentChangeNotification,
             ],
             PermissionGroupName::Viewers->value => [
                 Permission::ViewCalendar,
                 Permission::ViewPlanCalendar,
                 Permission::ReceivePlanEventChangeNotification,
+                Permission::ReceivePlanMonthPublishedNotification,
+                Permission::ReceivePlanAssignmentChangeNotification,
             ],
         ];
     }

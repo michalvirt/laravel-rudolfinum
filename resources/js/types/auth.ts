@@ -7,9 +7,12 @@ export type Permission =
     | 'plan-categories.manage'
     | 'email-notifications.manage'
     | 'reports.manage'
+    | 'plan-month.unpublish'
     | 'importGoogleSheet.notification'
     | 'planEventChange.notification'
-    | 'planAvailabilityRemoved.notification';
+    | 'planAvailabilityRemoved.notification'
+    | 'planMonthPublished.notification'
+    | 'planAssignmentChange.notification';
 
 export type User = {
     id: string;

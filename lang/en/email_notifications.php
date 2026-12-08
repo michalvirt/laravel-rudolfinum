@@ -31,6 +31,32 @@ return [
         ],
     ],
 
+    'plan_event' => [
+        'line' => ':date (:weekday): :name',
+        'objects' => '    Objects: :objects',
+    ],
+
+    'plan_month_published' => [
+        'published' => [
+            'subject' => 'The plan for :month was published',
+            'body' => "The plan for :month was published. You are assigned to the following events:\n\n"
+                .':events',
+        ],
+    ],
+
+    'plan_assignment_change' => [
+        'assigned' => [
+            'subject' => 'You were assigned to the event on :date',
+            'body' => "You were assigned to an event in the plan:\n\n"
+                .':event',
+        ],
+        'unassigned' => [
+            'subject' => 'You were removed from the event on :date',
+            'body' => "You were removed from an event in the plan:\n\n"
+                .':event',
+        ],
+    ],
+
     'plan_availability_removed' => [
         'removed' => [
             'subject' => ':operator removed the availability on :date',

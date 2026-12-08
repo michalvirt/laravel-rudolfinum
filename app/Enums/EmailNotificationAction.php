@@ -12,6 +12,8 @@ enum EmailNotificationAction: string
     case ImportGoogleSheet = 'import_google_sheet';
     case PlanEventChange = 'plan_event_change';
     case PlanAvailabilityRemoved = 'plan_availability_removed';
+    case PlanMonthPublished = 'plan_month_published';
+    case PlanAssignmentChange = 'plan_assignment_change';
 
     /**
      * The name of the action shown until an administrator renames it.
@@ -30,6 +32,8 @@ enum EmailNotificationAction: string
             self::ImportGoogleSheet => Permission::ReceiveImportGoogleSheetNotification,
             self::PlanEventChange => Permission::ReceivePlanEventChangeNotification,
             self::PlanAvailabilityRemoved => Permission::ReceivePlanAvailabilityRemovedNotification,
+            self::PlanMonthPublished => Permission::ReceivePlanMonthPublishedNotification,
+            self::PlanAssignmentChange => Permission::ReceivePlanAssignmentChangeNotification,
         };
     }
 }

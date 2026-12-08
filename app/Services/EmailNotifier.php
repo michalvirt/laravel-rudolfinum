@@ -9,7 +9,9 @@ use App\Models\EmailNotificationActionSetting;
 use App\Models\EmailNotificationLog;
 use App\Models\GoogleSheetImportSetting;
 use App\Models\PermissionGroup;
+use App\Models\PlanEvent;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
@@ -113,6 +115,59 @@ class EmailNotifier
     }
 
     /**
+     * Notify the operators and engineers assigned to the events of a month that the month was published. Each of
+     * them gets one email listing all of their events of the month. Only those of them who have the receiver
+     * permission are notified.
+     *
+     * @param  string  $month  the published month formatted as Y-m
+     * @param  Collection<int, PlanEvent>  $events  the events of the month in the order they are listed
+     * @return Collection<int, EmailNotificationLog>
+     */
+    public function notifyPlanMonthPublished(string $month, Collection $events): Collection
+    {
+        $language = EmailNotificationActionSetting::for(EmailNotificationAction::PlanMonthPublished)->language->value;
+        $monthLabel = CarbonImmutable::createFromFormat('!Y-m', $month)->settings(['locale' => $language])->translatedFormat('F Y');
+
+        return $events
+            ->flatMap(fn (PlanEvent $event): array => $event->assignedUserIds())
+            ->unique()
+            ->values()
+            ->flatMap(fn (string $userId): Collection => $this->notify(EmailNotificationAction::PlanMonthPublished, 'published', [
+                'month' => $monthLabel,
+                'events' => $events
+                    ->filter(fn (PlanEvent $event): bool => in_array($userId, $event->assignedUserIds(), true))
+                    ->map(fn (PlanEvent $event): string => $this->planEventLine($event, $language))
+                    ->implode("\n"),
+            ], [$userId]));
+    }
+
+    /**
+     * Notify the users who were newly assigned to an event and the users who were taken off it.
+     * Only those of them who have the receiver permission are notified.
+     *
+     * @param  list<string>  $assignedUserIds
+     * @param  list<string>  $unassignedUserIds
+     * @return Collection<int, EmailNotificationLog>
+     */
+    public function notifyPlanAssignmentChanged(PlanEvent $event, array $assignedUserIds, array $unassignedUserIds): Collection
+    {
+        $language = EmailNotificationActionSetting::for(EmailNotificationAction::PlanAssignmentChange)->language->value;
+        $replacements = [
+            'date' => $event->date->toDateString(),
+            'event' => $this->planEventLine($event, $language),
+        ];
+        $logs = new Collection;
+
+        foreach (['assigned' => $assignedUserIds, 'unassigned' => $unassignedUserIds] as $outcome => $userIds) {
+            if ($userIds !== []) {
+                $logs = $logs->merge($this->notify(EmailNotificationAction::PlanAssignmentChange, $outcome, $replacements, $userIds));
+            }
+        }
+
+        return $logs;
+    }
+
+    /**
      * Send a logged notification and record the outcome. Returns whether the email was sent.
      */
     public function send(EmailNotificationLog $log): bool
@@ -208,6 +263,26 @@ class EmailNotifier
         }
 
         return $logs;
+    }
+
+    /**
+     * Describe a plan event in a notification: its date, weekday and name, and its objects on the next line.
+     * The name is left out like in the plan calendar view when the original text of the event is hidden.
+     */
+    private function planEventLine(PlanEvent $event, string $language): string
+    {
+        $empty = trans('email_notifications.plan_event_change.empty', [], $language);
+        $objects = $event->objects->pluck('text')->implode(', ');
+
+        $line = trans('email_notifications.plan_event.line', [
+            'date' => $event->date->toDateString(),
+            'weekday' => $event->date->copy()->settings(['locale' => $language])->translatedFormat('l'),
+            'name' => $event->show_original_text && filled($event->name) ? $event->name : $empty,
+        ], $language);
+
+        return $objects === ''
+            ? $line
+            : $line."\n".trans('email_notifications.plan_event.objects', ['objects' => $objects], $language);
     }
 
     /**

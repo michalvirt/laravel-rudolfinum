@@ -29,8 +29,8 @@ test('it creates the Administrators, Planners and Viewers groups in a new instal
 
     expect(PermissionGroup::pluck('name')->all())->toEqualCanonicalizing(['Administrators', 'Planners', 'Viewers'])
         ->and(defaultGroupPermissionValues('Administrators'))->toBe(array_map(fn (Permission $permission): string => $permission->value, Permission::cases()))
-        ->and(defaultGroupPermissionValues('Planners'))->toBe(['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification', 'planAvailabilityRemoved.notification'])
-        ->and(defaultGroupPermissionValues('Viewers'))->toBe(['calendar.view', 'plan-calendar.view', 'planEventChange.notification']);
+        ->and(defaultGroupPermissionValues('Planners'))->toBe(['calendar.view', 'plan-calendar.view', 'plan-calendar.edit', 'planEventChange.notification', 'planAvailabilityRemoved.notification', 'planMonthPublished.notification', 'planAssignmentChange.notification'])
+        ->and(defaultGroupPermissionValues('Viewers'))->toBe(['calendar.view', 'plan-calendar.view', 'planEventChange.notification', 'planMonthPublished.notification', 'planAssignmentChange.notification']);
 });
 
 test('it keeps the groups of an installation that has a permission group already', function () {

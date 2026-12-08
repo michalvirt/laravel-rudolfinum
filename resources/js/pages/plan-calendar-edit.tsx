@@ -35,6 +35,7 @@ import {
     store as storeObject,
     update as updateObject,
 } from '@/actions/App/Http/Controllers/PlanEventObjectController';
+import ConfirmDialog from '@/components/confirm-dialog';
 import FlashSnackbar from '@/components/flash-snackbar';
 import PageContainer from '@/components/page-container';
 import PlanDayRow, { PlanDayList } from '@/components/plan-day-row';
@@ -597,8 +598,13 @@ export default function PlanCalendarEdit({
     const { t } = useTranslation();
     const [dialog, setDialog] = useState<ObjectDialogState | null>(null);
     const [readinessOpen, setReadinessOpen] = useState(false);
+    const [visibilityConfirm, setVisibilityConfirm] = useState<
+        'publish' | 'unpublish' | null
+    >(null);
     const canManageCategories =
         user?.permissions.includes('plan-categories.manage') ?? false;
+    const canUnpublish =
+        user?.permissions.includes('plan-month.unpublish') ?? false;
 
     return (
         <>
@@ -622,33 +628,34 @@ export default function PlanCalendarEdit({
                             >
                                 {t('plan_edit.who_is_ready')}
                             </Button>
-                            <FormControlLabel
-                                control={
-                                    <Switch
-                                        checked={calendar.staffVisible}
-                                        onChange={(changeEvent) =>
-                                            router
-                                                .optimistic(() => ({
-                                                    staffVisible:
-                                                        changeEvent.target
-                                                            .checked,
-                                                }))
-                                                .put(
-                                                    updateStaffVisibility().url,
-                                                    {
-                                                        month: calendar.month,
-                                                        visible:
-                                                            changeEvent.target
-                                                                .checked,
-                                                    },
-                                                    { preserveScroll: true },
-                                                )
-                                        }
-                                    />
+                            <Tooltip
+                                title={
+                                    calendar.staffVisible && !canUnpublish
+                                        ? t('plan_edit.staff_published')
+                                        : ''
                                 }
-                                label={t('plan_edit.show_staff')}
-                                sx={{ m: 0 }}
-                            />
+                            >
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={calendar.staffVisible}
+                                            disabled={
+                                                calendar.staffVisible &&
+                                                !canUnpublish
+                                            }
+                                            onChange={(changeEvent) =>
+                                                setVisibilityConfirm(
+                                                    changeEvent.target.checked
+                                                        ? 'publish'
+                                                        : 'unpublish',
+                                                )
+                                            }
+                                        />
+                                    }
+                                    label={t('plan_edit.show_staff')}
+                                    sx={{ m: 0 }}
+                                />
+                            </Tooltip>
                             <PlanExportMenu
                                 month={calendar.month}
                                 revealStaff
@@ -726,6 +733,33 @@ export default function PlanCalendarEdit({
                     categories={categories}
                     onClose={() => setDialog(null)}
                 />
+            )}
+
+            {visibilityConfirm !== null && (
+                <ConfirmDialog
+                    title={t(`plan_edit.${visibilityConfirm}_title`, {
+                        month: calendar.monthLabel,
+                    })}
+                    confirmLabel={t(`plan_edit.${visibilityConfirm}`)}
+                    confirmColor={
+                        visibilityConfirm === 'unpublish' ? 'error' : 'primary'
+                    }
+                    onConfirm={() => {
+                        const visible = visibilityConfirm === 'publish';
+
+                        setVisibilityConfirm(null);
+                        router
+                            .optimistic(() => ({ staffVisible: visible }))
+                            .put(
+                                updateStaffVisibility().url,
+                                { month: calendar.month, visible },
+                                { preserveScroll: true },
+                            );
+                    }}
+                    onClose={() => setVisibilityConfirm(null)}
+                >
+                    {t(`plan_edit.${visibilityConfirm}_body`)}
+                </ConfirmDialog>
             )}
 
             <PlanReadinessDialog

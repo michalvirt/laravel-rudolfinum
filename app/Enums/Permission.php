@@ -12,9 +12,12 @@ enum Permission: string
     case ManagePlanCategories = 'plan-categories.manage';
     case ManageEmailNotifications = 'email-notifications.manage';
     case ManageReports = 'reports.manage';
+    case UnpublishPlanMonth = 'plan-month.unpublish';
     case ReceiveImportGoogleSheetNotification = 'importGoogleSheet.notification';
     case ReceivePlanEventChangeNotification = 'planEventChange.notification';
     case ReceivePlanAvailabilityRemovedNotification = 'planAvailabilityRemoved.notification';
+    case ReceivePlanMonthPublishedNotification = 'planMonthPublished.notification';
+    case ReceivePlanAssignmentChangeNotification = 'planAssignmentChange.notification';
 
     /**
      * Determine whether the permission only makes the user receive a notification (its value ends with `.notification`).

@@ -78,6 +78,7 @@
             "@php artisan test"
         ],
         "test:browser": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi",
             "pest --configuration=phpunit.browser.xml"
         ],

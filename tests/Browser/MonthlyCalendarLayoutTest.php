@@ -72,7 +72,7 @@ test('it keeps the month navigation inside the screen on the narrowest phone', f
     $page = visit(route('calendar'))->resize(360, 640);
 
     $page->assertScript('document.querySelector(\'[aria-label="Next month"]\').getBoundingClientRect().right <= window.innerWidth')
-        ->assertScript('[...document.querySelectorAll("a")].find((link) => link.textContent.trim() === "Today").getBoundingClientRect().right <= window.innerWidth')
+        ->assertScript('[...document.querySelectorAll("a")].find((link) => link.textContent.trim() === "Current month").getBoundingClientRect().right <= window.innerWidth')
         ->click('[aria-label="Next month"]')
         ->assertSee('December 2026')
         ->assertVisible('[data-testid="calendar-list"]')
