@@ -18,6 +18,7 @@ import type { Theme } from '@mui/material/styles';
 import { useColorScheme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import AppName from '@/components/app-name';
 import {
     ColorSchemeButtonToggle,
     ColorSchemeIconToggle,
@@ -47,11 +48,6 @@ type NavigationItem = {
 };
 
 const navigationItems: NavigationItem[] = [
-    {
-        labelKey: 'nav.home',
-        href: home().url,
-        permission: null,
-    },
     {
         labelKey: 'nav.reports',
         href: reports().url,
@@ -112,17 +108,13 @@ const hideInDrawerLayout = (theme: Theme) => ({
 function isActive(currentUrl: string, href: string): boolean {
     const currentPath = currentUrl.split('?')[0];
 
-    if (href === home().url) {
-        return currentPath === href;
-    }
-
     return currentPath === href || currentPath.startsWith(`${href}/`);
 }
 
 export default function AppLayout({ children }: { children?: ReactNode }) {
     const { url, props } = usePage();
     const { t } = useTranslation();
-    const { name, auth } = props;
+    const { auth } = props;
     const { user } = auth;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const isDrawerLayout = useDrawerLayout();
@@ -153,7 +145,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             noWrap
                             sx={{ fontWeight: 700 }}
                         >
-                            {name}
+                            <AppName />
                         </Typography>
                     </Toolbar>
                 </AppBar>
@@ -169,6 +161,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
             user.permissions.includes(item.permission),
     );
     const activeItem = visibleItems.find((item) => isActive(url, item.href));
+    const isProfileActive = url.split('?')[0] === home().url;
     const closeDrawer = () => setDrawerOpen(false);
     const userGroup = user.permission_group ?? t('nav.no_group');
 
@@ -203,7 +196,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             showInDrawerLayoutOnly,
                         ]}
                     >
-                        {activeItem ? t(activeItem.labelKey) : name}
+                        {activeItem ? t(activeItem.labelKey) : <AppName />}
                     </Typography>
                     <Typography
                         variant="h6"
@@ -213,7 +206,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             hideInDrawerLayout,
                         ]}
                     >
-                        {name}
+                        <AppName />
                     </Typography>
                     <Box
                         role="tablist"
@@ -267,22 +260,38 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                             hideInDrawerLayout,
                         ]}
                     >
-                        <Box sx={{ textAlign: 'right' }}>
+                        <Button
+                            LinkComponent={Link}
+                            href={home().url}
+                            color="inherit"
+                            aria-current={isProfileActive ? 'page' : undefined}
+                            sx={{
+                                flexDirection: 'column',
+                                alignItems: 'flex-end',
+                                textAlign: 'right',
+                                textTransform: 'none',
+                                borderRadius: 0,
+                                borderBottom: 2,
+                                borderColor: isProfileActive
+                                    ? 'primary.main'
+                                    : 'transparent',
+                            }}
+                        >
                             <Typography
                                 variant="body2"
-                                component="div"
+                                component="span"
                                 sx={{ fontWeight: 500 }}
                             >
                                 {user.name} {user.surname}
                             </Typography>
                             <Typography
                                 variant="caption"
-                                component="div"
+                                component="span"
                                 sx={{ color: 'text.secondary' }}
                             >
                                 {userGroup}
                             </Typography>
-                        </Box>
+                        </Button>
                         <Button
                             color="inherit"
                             onClick={() => router.post(logout().url)}
@@ -310,20 +319,35 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                         height: '100%',
                     }}
                 >
-                    <Box sx={{ px: 2, py: 1.5 }}>
+                    <ListItemButton
+                        LinkComponent={Link}
+                        href={home().url}
+                        selected={isProfileActive}
+                        aria-current={isProfileActive ? 'page' : undefined}
+                        onClick={closeDrawer}
+                        sx={{
+                            flexGrow: 0,
+                            flexDirection: 'column',
+                            alignItems: 'flex-start',
+                            px: 2,
+                            py: 1.5,
+                        }}
+                    >
                         <Typography
                             variant="subtitle1"
+                            component="span"
                             sx={{ fontWeight: 700 }}
                         >
                             {user.name} {user.surname}
                         </Typography>
                         <Typography
                             variant="body2"
+                            component="span"
                             sx={{ color: 'text.secondary' }}
                         >
                             {userGroup}
                         </Typography>
-                    </Box>
+                    </ListItemButton>
                     <Divider />
                     <List sx={{ flexGrow: 1, overflowY: 'auto' }}>
                         {visibleItems.map((item) => (

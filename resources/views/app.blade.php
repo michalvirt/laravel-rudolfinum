@@ -12,9 +12,18 @@
             </script>
         @endif
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @if (filled(config('app.icon')))
+            @php
+                $iconVersion = md5((string) config('app.icon'));
+            @endphp
+            <link rel="icon" href="/app-icon/favicon.ico?v={{ $iconVersion }}" sizes="any">
+            <link rel="icon" href="/app-icon/favicon.svg?v={{ $iconVersion }}" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/app-icon/apple-touch-icon.png?v={{ $iconVersion }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @endif
 
         @fonts
 

@@ -38,7 +38,7 @@ test('it shows the requested month with full weeks starting on monday', function
             ->where('month', '2026-02')
             ->where('previousMonth', '2026-01')
             ->where('nextMonth', '2026-03')
-            ->where('weekdays.0', 'pon')
+            ->where('weekdays.0', 'Po')
             ->has('weeks', 5)
             ->where('weeks.0.0.date', '2026-01-26')
             ->where('weeks.0.6.date', '2026-02-01')
@@ -46,14 +46,17 @@ test('it shows the requested month with full weeks starting on monday', function
         );
 });
 
-test('it names the weekdays in the language of the user', function (string $locale, string $monday) {
+test('it names the weekdays with two letters and the month with a capital letter in the language of the user', function (string $locale, array $weekdays, string $monthLabel) {
     auth()->user()->update(['locale' => $locale]);
 
     $this->get(route('calendar', ['month' => '2026-02']))
-        ->assertInertia(fn (Assert $page) => $page->where('weekdays.0', $monday));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('weekdays', $weekdays)
+            ->where('monthLabel', $monthLabel)
+        );
 })->with([
-    'Czech' => ['cs', 'pon'],
-    'English' => ['en', 'Mon'],
+    'Czech' => ['cs', ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'], 'Únor 2026'],
+    'English' => ['en', ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], 'February 2026'],
 ]);
 
 test('it navigates across year boundaries', function () {

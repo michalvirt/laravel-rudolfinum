@@ -17,6 +17,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Icon
+    |--------------------------------------------------------------------------
+    |
+    | The Material icon shown with the application name in the navigation and
+    | used as the favicon, and where it is placed in the name: "start",
+    | "middle" or "end". Vite bundles the icon and generates the favicons
+    | into public/app-icon, so changing APP_ICON requires a new build.
+    |
+    */
+
+    'icon' => env('APP_ICON'),
+
+    'icon_position' => env('APP_ICON_POSITION', 'start'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
